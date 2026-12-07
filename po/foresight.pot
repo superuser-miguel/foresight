@@ -1,0 +1,1199 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The Foresight contributors
+# This file is distributed under the same license as the foresight package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: foresight 1.0.2\n"
+"Report-Msgid-Bugs-To: https://github.com/superuser-miguel/foresight/issues\n"
+"POT-Creation-Date: 2026-12-07 19:10+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: src/ui/window.blp:12
+msgid "Foresight"
+msgstr ""
+
+#: src/ui/window.blp:22
+msgid "Dry Run"
+msgstr ""
+
+#: src/ui/window.blp:23
+msgid "Preview the changes without transferring anything"
+msgstr ""
+
+#: src/ui/window.blp:29
+msgid "Start Sync"
+msgstr ""
+
+#: src/ui/window.blp:30
+msgid "Run the transfer"
+msgstr ""
+
+#: src/ui/window.blp:44
+msgid "Main Menu"
+msgstr ""
+
+#: src/ui/window.blp:60
+msgid "Configure"
+msgstr ""
+
+#: src/ui/window.blp:78
+msgid "Sources"
+msgstr ""
+
+#: src/ui/window.blp:79
+msgid "Files and folders to copy into the destination"
+msgstr ""
+
+#: src/ui/window.blp:87
+msgid "Add a folder"
+msgstr ""
+
+#: src/ui/window.blp:94
+msgid "Add a file"
+msgstr ""
+
+#: src/ui/window.blp:104 crates/foresight/src/window.rs:954
+msgid "Pull from a remote machine over SSH"
+msgstr ""
+
+#: src/ui/window.blp:115 crates/foresight/src/window.rs:1409
+msgid "No sources yet"
+msgstr ""
+
+#: src/ui/window.blp:116 crates/foresight/src/window.rs:1411
+msgid "Use the buttons above, or drop files and folders here"
+msgstr ""
+
+#: src/ui/window.blp:122
+msgid "Remove the remote source"
+msgstr ""
+
+#: src/ui/window.blp:131
+msgid "Destination"
+msgstr ""
+
+#: src/ui/window.blp:136 crates/foresight/src/window.rs:963
+msgid "Send to a remote machine over SSH"
+msgstr ""
+
+#: src/ui/window.blp:145 crates/foresight/src/window.rs:924
+msgid "Folder"
+msgstr ""
+
+#: src/ui/window.blp:146 crates/foresight/src/window.rs:933
+msgid "Not selected"
+msgstr ""
+
+#: src/ui/window.blp:154
+msgid "Presets"
+msgstr ""
+
+#: src/ui/window.blp:155
+msgid "Reusable Advanced-option sets (not the source or destination)"
+msgstr ""
+
+#: src/ui/window.blp:160
+msgid "Save the current Advanced options as a preset"
+msgstr ""
+
+#: src/ui/window.blp:166
+msgid "Apply a preset"
+msgstr ""
+
+#: src/ui/window.blp:171
+msgid "Delete the selected preset"
+msgstr ""
+
+#: src/ui/window.blp:181
+msgid "Advanced"
+msgstr ""
+
+#: src/ui/window.blp:182
+msgid "Extra rsync options"
+msgstr ""
+
+#: src/ui/window.blp:185
+msgid "Sync folder contents"
+msgstr ""
+
+#: src/ui/window.blp:186
+msgid ""
+"Copy what's inside the folder instead of the folder itself (a trailing / for "
+"rsync). Only for a single-folder sync."
+msgstr ""
+
+#: src/ui/window.blp:191 crates/foresight/src/capabilities.rs:108
+msgid "Mirror deletions"
+msgstr ""
+
+#: src/ui/window.blp:192
+msgid ""
+"Remove destination files not in the source (--delete). Only for a single-"
+"folder sync."
+msgstr ""
+
+#: src/ui/window.blp:197 crates/foresight/src/capabilities.rs:120
+msgid "Verbose output"
+msgstr ""
+
+#: src/ui/window.blp:198
+msgid "Log every file and rsync's messages during the transfer (-v)"
+msgstr ""
+
+#: src/ui/window.blp:202 crates/foresight/src/capabilities.rs:130
+msgid "Move files"
+msgstr ""
+
+#: src/ui/window.blp:203
+msgid "Remove each source file after it transfers (--remove-source-files)"
+msgstr ""
+
+#: src/ui/window.blp:207 crates/foresight/src/capabilities.rs:141
+msgid "Bandwidth limit"
+msgstr ""
+
+#: src/ui/window.blp:208
+msgid "0 is unlimited (--bwlimit)"
+msgstr ""
+
+#: src/ui/window.blp:218
+msgid "Rate unit"
+msgstr ""
+
+#: src/ui/window.blp:226 crates/foresight/src/capabilities.rs:149
+msgid "Filter rules"
+msgstr ""
+
+#: src/ui/window.blp:227 crates/foresight/src/window.rs:1299
+msgid "Skip or keep paths by pattern (--exclude / --include)"
+msgstr ""
+
+#: src/ui/window.blp:237
+msgid "Add a rule — e.g. *.tmp, .git, node_modules/"
+msgstr ""
+
+#: src/ui/window.blp:243
+msgid "Whether this rule skips or keeps what it matches"
+msgstr ""
+
+#: src/ui/window.blp:245 crates/foresight/src/job.rs:71
+msgid "Exclude"
+msgstr ""
+
+#: src/ui/window.blp:245 crates/foresight/src/job.rs:70
+msgid "Include"
+msgstr ""
+
+#: src/ui/window.blp:258
+msgid ""
+"Rules are checked from the top, and the first one that matches decides. "
+"Files no rule matches are copied. To copy only what your Include rules "
+"match, end the list with Include */ and Exclude *."
+msgstr ""
+
+#: src/ui/window.blp:271
+msgid "Extra arguments — e.g. --checksum --partial"
+msgstr ""
+
+#: src/ui/window.blp:282
+msgid "Preview"
+msgstr ""
+
+#: src/ui/window.blp:295
+msgid "Transfer"
+msgstr ""
+
+#: src/ui/window.blp:319
+msgid "Log"
+msgstr ""
+
+#: src/ui/window.blp:330 crates/foresight/src/window.rs:1668
+#: crates/foresight/src/window.rs:2466 crates/foresight/src/remote_dialog.rs:88
+#: crates/foresight/src/remote_dialog.rs:227
+msgid "Cancel"
+msgstr ""
+
+#: src/ui/window.blp:331
+msgid "Stop the running job"
+msgstr ""
+
+#: src/ui/window.blp:346
+msgid "_New Job"
+msgstr ""
+
+#: src/ui/window.blp:352
+msgid "_What Foresight Can Do"
+msgstr ""
+
+#: src/ui/window.blp:356
+msgid "_Keyboard Shortcuts"
+msgstr ""
+
+#: src/ui/window.blp:360
+msgid "_About Foresight"
+msgstr ""
+
+#: crates/foresight/src/window.rs:749
+msgid "Add source folders"
+msgstr ""
+
+#: crates/foresight/src/window.rs:766
+msgid "Add source files"
+msgstr ""
+
+#: crates/foresight/src/window.rs:822
+msgid "Remove"
+msgstr ""
+
+#: crates/foresight/src/window.rs:917
+msgid "Remote folder"
+msgstr ""
+
+#: crates/foresight/src/window.rs:950
+msgid ""
+"The destination is already remote — rsync cannot have both ends on other "
+"machines"
+msgstr ""
+
+#: crates/foresight/src/window.rs:952
+msgid "Change the remote source"
+msgstr ""
+
+#: crates/foresight/src/window.rs:958
+msgid ""
+"The source is already remote — rsync cannot have both ends on other machines"
+msgstr ""
+
+#: crates/foresight/src/window.rs:960
+msgid "Change the remote destination"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1016
+msgid "included"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1017
+msgid "excluded"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1020
+#, rust-format
+msgid "“{pattern}” is already {verb}"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1210
+#, rust-format
+msgid "Change to {}"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1247
+msgid "Apply this rule earlier"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1261
+msgid "Apply this rule later"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1275
+msgid "Remove this rule"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1300
+#, rust-format
+msgid "1 rule"
+msgid_plural "{n} rules · the first one that matches wins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/foresight/src/window.rs:1308
+msgid " · 1 matches nothing"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1309
+#, rust-format
+msgid " · {k} match nothing"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1315
+msgid " · 1 has no effect"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1316
+#, rust-format
+msgid " · {k} have no effect"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1358
+msgid "Select destination folder"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1401
+msgid "Remote source"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1596
+msgid "Saved presets could not be read"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1632
+msgid "Choose a preset…"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1664
+msgid "Save preset"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1665
+msgid "Save the current Advanced options under a name."
+msgstr ""
+
+#: crates/foresight/src/window.rs:1669
+msgid "Save"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1697
+msgid "Preset saved"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1697
+#, rust-format
+msgid "Saved preset “{name}”"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1700
+msgid "Preset not saved"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1749
+msgid "Preset deleted"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1750
+#, rust-format
+msgid "Deleted preset “{name}”"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1755
+msgid "Preset not deleted"
+msgstr ""
+
+#: crates/foresight/src/window.rs:1757
+#, rust-format
+msgid ""
+"“{}” is still saved: {}.\n"
+"\n"
+"Your presets are as they were."
+msgstr ""
+
+#: crates/foresight/src/window.rs:1922
+msgid "Stop the transfer and close?"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2176
+#, rust-format
+msgid "Preview: {n} change"
+msgid_plural "Preview: {n} changes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/foresight/src/window.rs:2184
+#, rust-format
+msgid "A filter rule matched nothing: {}"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2186
+#, rust-format
+msgid "{} filter rules matched nothing: {}"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2210
+msgid "Dry run incomplete — nothing was transferred"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2217
+msgid "Dry run cancelled. Nothing was transferred."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2275
+msgid "An include rule has no effect"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2276
+#, rust-format
+msgid "{n} include rules have no effect"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2277
+msgid "An exclude rule matched nothing"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2278
+#, rust-format
+msgid "{n} exclude rules matched nothing"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2279
+msgid "Filter rules are not holding anything back"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2288 crates/foresight/src/window.rs:2301
+msgid "this rule"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2288 crates/foresight/src/window.rs:2301
+msgid "these rules"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2289
+msgid "it was"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2289
+msgid "they were"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2284
+#, rust-format
+msgid ""
+"{}\n"
+"\n"
+"Nothing is being held back by {}, so whatever {} meant to keep in the source "
+"will be moved with everything else."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2302
+msgid "it"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2302
+msgid "they"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2303
+msgid "matches"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2303
+msgid "match"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2295
+#, rust-format
+msgid ""
+"{}\n"
+"\n"
+"No Exclude rule comes after {}, and files no rule matches are moved too — so "
+"every file will be moved, not only what {} {}. End the list with Include */ "
+"and Exclude * to move only what the Include rules match."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2345
+msgid "Starting…"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2390
+msgid "Scanning…"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2418
+msgid "Done"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2435
+msgid "New Job"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2440
+msgid "Sync cancelled."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2467
+msgid "Delete and Sync"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2496
+#, rust-format
+msgid ""
+"\n"
+"\n"
+"rsync exit code {code}."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2505
+msgid "Sync failed"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2508
+msgid "Close"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2531
+#, rust-format
+msgid "Could not start rsync: {}"
+msgstr ""
+
+#. / Heading of the dialog a partial transfer's banner leads to. Not "Sync
+
+#. / failed": the sync ran to its end.
+
+#: crates/foresight/src/window.rs:2686
+msgid "Sync finished with problems"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2712
+msgid ""
+" No specific errors were collected; rsync's output is in the activity log"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2715 crates/foresight/src/window.rs:2800
+#, rust-format
+msgid " (exit code {})"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2719
+msgid " 1 problem reported."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2720
+#, rust-format
+msgid " {} problems reported."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2740
+#, rust-format
+msgid "Delete {} file in the destination?"
+msgid_plural "Delete {} files in the destination?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/foresight/src/window.rs:2748
+#, rust-format
+msgid "…and {} more"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2754
+msgid "The sync ran to its end, but not everything went through. "
+msgstr ""
+
+#: crates/foresight/src/window.rs:2756
+msgid "rsync reported no error lines."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2757
+msgid "rsync reported 1 problem, shown below."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2758
+#, rust-format
+msgid "rsync reported {} problems, shown below."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2763
+msgid ""
+"\n"
+"\n"
+"Mirror deletions stopped part-way. Some files may already have been deleted "
+"from the destination; others that were due to be deleted were left there."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2770
+msgid ""
+"\n"
+"\n"
+"This was a move. Files that transferred were removed from the source; files "
+"that did not transfer are still in the source."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2776 crates/foresight/src/window.rs:2832
+#, rust-format
+msgid ""
+"\n"
+"\n"
+"rsync exit code {}."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2783 crates/foresight/src/window.rs:2839
+#, rust-format
+msgid ""
+"\n"
+"…and {} more"
+msgstr ""
+
+#. / Banner text for a plain Dry Run that rsync could not finish. Written for
+
+#. / the dry run rather than borrowed from `classify_exit`, whose wording is
+
+#. / about files that were "not transferred" — here none were meant to be.
+
+#: crates/foresight/src/window.rs:2793
+msgid "Dry run incomplete"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2796
+msgid " — rsync reported 1 error"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2797
+#, rust-format
+msgid " — rsync reported {} errors"
+msgstr ""
+
+#: crates/foresight/src/window.rs:2802
+msgid ". This list may be missing changes. Nothing was transferred."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2811
+msgid ""
+"The sync was not started. Nothing was transferred, deleted or moved.\n"
+"\n"
+"rsync could not finish the dry run, so the Preview may be missing changes."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2816
+msgid ""
+" Mirror deletions removes files from the destination, and the list of them "
+"to confirm cannot be trusted to be complete."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2822
+msgid ""
+" Move files removes each file from the source once it has transferred, and "
+"whether the exclude rules hold anything back cannot be judged."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2828
+msgid ""
+"\n"
+"\n"
+"The Preview shows what rsync did find. Fix what is reported below, then "
+"start again."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2850
+msgid ""
+"A transfer is in progress. Stopping it ends rsync where it is: files already "
+"transferred stay in the destination, and the rest are not transferred."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2856
+msgid ""
+"\n"
+"\n"
+"Files already moved are gone from the source."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2859
+msgid ""
+"\n"
+"\n"
+"Files already deleted from the destination stay deleted."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2868
+#, rust-format
+msgid ""
+"Your saved presets were not loaded: {}.\n"
+"\n"
+"The file has not been changed. If you save a preset, the file will first be "
+"moved aside, unchanged, and a new one started in its place."
+msgstr ""
+
+#: crates/foresight/src/window.rs:2878
+#, rust-format
+msgid ""
+"The presets file that was there could not be read, so it was not "
+"overwritten. It was moved, unchanged, to “{}”, and a new presets file was "
+"started in its place."
+msgstr ""
+
+#: crates/foresight/src/window.rs:4917
+msgid "Completed."
+msgstr ""
+
+#: crates/foresight/src/help.rs:22
+msgid "What Foresight Can Do"
+msgstr ""
+
+#: crates/foresight/src/help.rs:26
+msgid "Capabilities"
+msgstr ""
+
+#: crates/foresight/src/help.rs:39
+#, rust-format
+msgid ""
+"{}\n"
+"via {} · man {}"
+msgstr ""
+
+#: crates/foresight/src/help.rs:58
+msgid "Good to know"
+msgstr ""
+
+#: crates/foresight/src/help.rs:62
+msgid "Dry Run is always safe"
+msgstr ""
+
+#: crates/foresight/src/help.rs:64
+msgid ""
+"Dry Run really runs rsync, but with --dry-run: nothing is written, moved, or "
+"deleted — even Move files and Mirror deletions are inert. It just lists the "
+"plan and records any deletions for the confirmation step."
+msgstr ""
+
+#: crates/foresight/src/help.rs:70
+msgid "How Mirror deletions stays safe"
+msgstr ""
+
+#: crates/foresight/src/help.rs:72
+msgid ""
+"Mirror deletions (--delete) removes destination files that aren't in the "
+"source. It's off by default, offered only for a single-folder sync, and "
+"starting a sync with it on always re-runs a fresh dry run so the "
+"confirmation lists exactly what this transfer would remove. It only ever "
+"prunes the folders this transfer actually writes."
+msgstr ""
+
+#: crates/foresight/src/help.rs:83
+msgid "Not yet a dedicated control"
+msgstr ""
+
+#: crates/foresight/src/help.rs:85
+msgid ""
+"Type any of these in Advanced → Extra arguments; Foresight passes them "
+"straight through to rsync."
+msgstr ""
+
+#: crates/foresight/src/help.rs:102
+msgid "This release"
+msgstr ""
+
+#: crates/foresight/src/help.rs:104
+msgid ""
+"The pinned rsync version is the behavior contract — these capabilities "
+"describe exactly this build."
+msgstr ""
+
+#: crates/foresight/src/help.rs:117
+msgid "Bundled rsync"
+msgstr ""
+
+#: crates/foresight/src/help.rs:124 crates/foresight/src/help.rs:202
+msgid "Full rsync options"
+msgstr ""
+
+#: crates/foresight/src/help.rs:125
+msgid "Show `rsync --help` from the bundled engine"
+msgstr ""
+
+#: crates/foresight/src/help.rs:175
+#, rust-format
+msgid "Could not run the bundled rsync: {}"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:30
+msgid "User (optional)"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:34
+msgid "Host"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:38
+msgid "Port"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:39
+msgid "22 is the default"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:51
+msgid "Path on that machine"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:57
+msgid ""
+"Foresight authenticates with the keys already in your desktop's SSH agent. "
+"No password is ever asked for, and no key leaves the agent."
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:90
+msgid "Connect"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:218
+#, rust-format
+msgid "Trust {}?"
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:220
+#, rust-format
+msgid ""
+"Foresight has not connected to this machine before. Check that the "
+"fingerprint matches what the machine's owner told you — if it does not, "
+"someone else may be answering.\n"
+"\n"
+"{}\n"
+"\n"
+"Trusting it records the key so this is asked once."
+msgstr ""
+
+#: crates/foresight/src/remote_dialog.rs:228
+msgid "Trust"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:28
+msgid "Always applied"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:29
+msgid "How Foresight reads rsync"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:30
+msgid "Options you control"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:59
+msgid "Archive mode"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:61
+msgid "Always on"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:63
+msgid ""
+"Recurse and preserve permissions, timestamps, symlinks, and ownership. (-a "
+"expands to -rlptgoD.)"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:70
+msgid "Dry-run itemize"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:72
+msgid "Dry Run button"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:74
+msgid ""
+"Preview a job without writing anything: rsync lists exactly what it would "
+"create, update, or delete."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:81
+msgid "Which filter rule matched what"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:83
+msgid "Dry Run, when the job has filter rules and a local source"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:85
+msgid ""
+"The dry run asks rsync to report every path a filter rule matched (--"
+"debug=FILTER), so a rule that matched nothing can be flagged. A mistyped "
+"exclude is otherwise silent, and with Move on, silent means the folder it "
+"was meant to hold back leaves the source — so that case asks before it "
+"starts. Not available when the source is remote: the far end does the hiding "
+"and reports nothing back."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:97
+msgid "Live progress & per-file output"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:99
+msgid "Transfer page (every sync)"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:101
+msgid ""
+"Drives the progress bar and the streaming activity log during a real "
+"transfer."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:110
+msgid "Advanced → Mirror deletions"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:112
+msgid ""
+"Remove destination files that no longer exist in the source. Off by default; "
+"offered only for a single-folder sync, and always confirmed against a fresh "
+"dry run."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:122
+msgid "Advanced → Verbose output"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:124
+msgid "Add rsync's own messages (file list, transfer stats) to the log."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:132
+msgid "Advanced → Move files"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:134
+msgid ""
+"Delete each source file after it transfers, turning a copy into a move. Has "
+"no effect during a dry run."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:143
+msgid "Advanced → Bandwidth limit + Rate unit"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:144
+msgid "Cap the transfer rate, in KB/s, MB/s, or GB/s."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:151
+msgid "Advanced → Filter rules"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:153
+msgid ""
+"Skip or keep paths by pattern (e.g. *.tmp, .git). The list is ordered and "
+"rsync obeys the first rule that matches, so an Include above a broader "
+"Exclude carves an exception out of it — use the arrows on a rule to change "
+"which one wins. Files no rule matches are copied, so an Include on its own "
+"narrows nothing: to copy only JPEGs, use Include */, Include *.jpg, Exclude "
+"*. An Include with no Exclude below it is flagged, with a Fix that adds "
+"those two rules. Each rule is passed whole, so it may contain spaces."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:167
+msgid "Remote shell for SSH transfers"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:169
+msgid "Set automatically for a remote endpoint"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:171
+msgid ""
+"Runs ssh with Foresight's own known_hosts, strict host-key checking, and no "
+"interactive prompts. Your keys come from the desktop's SSH agent — no "
+"private key ever enters the sandbox, and ~/.ssh is never read."
+msgstr ""
+
+#. / How Foresight places sources in the destination. Not a flag — it is the
+
+#. / shape of the *path operands* [`crate::job::Job::build_argv`] emits — but it
+
+#. / changes where files land, so the Help states it outright rather than leaving
+
+#. / users to rediscover rsync's trailing-slash rule the hard way.
+
+#: crates/foresight/src/capabilities.rs:186
+msgid "Where your files land"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:188
+msgid ""
+"Everything you add lands inside the destination: a folder named Photos "
+"becomes destination/Photos/, a file becomes destination/file. Turn on "
+"Advanced → Sync folder contents to get rsync's other form instead, where a "
+"single folder's children are copied straight into the destination and the "
+"folder itself is not recreated."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:201
+msgid "--checksum (-c)"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:202
+msgid "Compare by checksum instead of size and modification time."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:205
+msgid "--compress (-z)"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:206
+msgid "Compress file data during the transfer."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:209
+msgid "--backup (-b)"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:210
+msgid "Keep backups of files that get replaced or deleted."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:213
+msgid "--partial"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:214
+msgid "Keep partially transferred files so a re-run can resume them."
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:217
+msgid "--filter / merge files"
+msgstr ""
+
+#: crates/foresight/src/capabilities.rs:219
+msgid ""
+"rsync's fuller filter syntax: rules read from a file, and per-directory "
+"merge rules. Plain include and exclude rules are a control — see Filter "
+"rules above."
+msgstr ""
+
+#: crates/foresight/src/change_object.rs:78
+#: crates/foresight/src/log_object.rs:134
+msgid "New"
+msgstr ""
+
+#: crates/foresight/src/change_object.rs:79
+#: crates/foresight/src/log_object.rs:135
+msgid "Updated"
+msgstr ""
+
+#: crates/foresight/src/change_object.rs:80
+msgid "Attributes only"
+msgstr ""
+
+#: crates/foresight/src/change_object.rs:81
+#: crates/foresight/src/log_object.rs:137
+msgid "Deleted"
+msgstr ""
+
+#: crates/foresight/src/change_object.rs:82
+#: crates/foresight/src/log_object.rs:138
+msgid "Unchanged"
+msgstr ""
+
+#: crates/foresight/src/log_object.rs:136
+msgid "Attributes"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:53
+msgid "no host given"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:58
+msgid "a remote location needs a colon before the path, as in user@host:/path"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:63 crates/foresight/src/ssh.rs:77
+#, rust-format
+msgid "“{}” is not a valid host name"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:66
+#, rust-format
+msgid "“{}” is not a valid user name"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:71
+msgid "the [ before an IPv6 address is never closed"
+msgstr ""
+
+#: crates/foresight/src/endpoint.rs:74
+#, rust-format
+msgid "“{}” is not a port number"
+msgstr ""
+
+#: crates/foresight/src/ssh.rs:70
+#, rust-format
+msgid ""
+"the path “{}” contains both a single and a double quote, which rsync's -e "
+"option cannot express"
+msgstr ""
+
+#: crates/foresight/src/ssh.rs:75
+msgid "the configuration path is not valid UTF-8"
+msgstr ""
+
+#: crates/foresight/src/ssh.rs:79
+#, rust-format
+msgid "could not read the host key: {}"
+msgstr ""
+
+#: crates/foresight/src/ssh.rs:80
+#, rust-format
+msgid "{} offered no host key"
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:845
+msgid "Sync completed."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:848
+msgid "Syntax or usage error — the app built a bad command line."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:852
+msgid "Protocol incompatibility between rsync versions."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:856
+msgid "File selection error — a source or destination is invalid."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:860
+msgid "Error starting the client-server protocol."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:864
+msgid "Socket I/O error — check the network or remote host."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:868
+msgid "File I/O error — check disk space and permissions."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:870
+msgid "Protocol data stream error."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:871
+msgid "Diagnostics error."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:872
+msgid "IPC error."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:873
+msgid "Sync was interrupted."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:876
+msgid "Completed, but some files could not be transferred."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:880
+msgid "Completed, but some source files vanished mid-sync."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:884
+msgid "Stopped early: --max-delete limit reached."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:886
+msgid "Timeout waiting for data."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:889
+msgid "Timeout waiting for the remote to connect."
+msgstr ""
+
+#: crates/rsync-events/src/lib.rs:893
+msgid "The remote shell (ssh) failed — check host and keys."
+msgstr ""

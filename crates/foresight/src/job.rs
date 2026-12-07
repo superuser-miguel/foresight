@@ -64,10 +64,11 @@ impl FilterKind {
     }
 
     /// Human label for the UI.
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
+        use crate::i18n::i18n;
         match self {
-            Self::Include => "Include",
-            Self::Exclude => "Exclude",
+            Self::Include => i18n("Include"),
+            Self::Exclude => i18n("Exclude"),
         }
     }
 
@@ -933,7 +934,7 @@ where
             let completion = if cancelled.get() || !reaped || proc.has_signaled() {
                 Completion {
                     severity: Severity::Cancelled,
-                    message: "Sync was cancelled.".to_string(),
+                    message: crate::i18n::i18n("Sync was cancelled."),
                     code: None,
                 }
             } else {

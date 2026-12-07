@@ -18,6 +18,7 @@ use std::path::PathBuf;
 
 use crate::change_object::ChangeObject;
 use crate::endpoint::Endpoint;
+use crate::i18n::{i18n, i18n_f, i18n_k, ni18n};
 use crate::job::{
     argv_display, spawn_rsync, Completion, FilterKind, FilterRule, Job, Mode, Remote, RunKind,
     Runner, Source, TransferTop,
@@ -745,7 +746,7 @@ impl ForesightWindow {
     /// Pick one or more folders (portal) and add them as sources.
     fn choose_add_folders(&self) {
         let dialog = gtk::FileDialog::builder()
-            .title("Add source folders")
+            .title(i18n("Add source folders"))
             .modal(true)
             .build();
         glib::spawn_future_local(glib::clone!(
@@ -762,7 +763,7 @@ impl ForesightWindow {
     /// Pick one or more files (portal) and add them as sources.
     fn choose_add_files(&self) {
         let dialog = gtk::FileDialog::builder()
-            .title("Add source files")
+            .title(i18n("Add source files"))
             .modal(true)
             .build();
         glib::spawn_future_local(glib::clone!(
@@ -818,7 +819,7 @@ impl ForesightWindow {
 
         let remove = gtk::Button::builder()
             .icon_name("edit-delete-symbolic")
-            .tooltip_text("Remove")
+            .tooltip_text(&i18n("Remove"))
             .valign(gtk::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -913,14 +914,14 @@ impl ForesightWindow {
 
         match &remote {
             Some((RemoteSide::Dest, e)) => {
-                imp.dest_row.set_title("Remote folder");
+                imp.dest_row.set_title(&i18n("Remote folder"));
                 imp.dest_row
                     .set_subtitle(&glib::markup_escape_text(&e.to_string()));
                 imp.dest_row.set_tooltip_text(Some(&e.to_string()));
                 imp.dest_icon.set_icon_name(Some("network-server-symbolic"));
             }
             _ => {
-                imp.dest_row.set_title("Folder");
+                imp.dest_row.set_title(&i18n("Folder"));
                 imp.dest_icon.set_icon_name(Some("folder-open-symbolic"));
                 match imp.dest.borrow().as_ref() {
                     Some(path) => {
@@ -929,7 +930,7 @@ impl ForesightWindow {
                         imp.dest_row.set_tooltip_text(Some(&tooltip));
                     }
                     None => {
-                        imp.dest_row.set_subtitle("Not selected");
+                        imp.dest_row.set_subtitle(&i18n("Not selected"));
                         imp.dest_row.set_tooltip_text(None);
                     }
                 }
@@ -946,22 +947,20 @@ impl ForesightWindow {
         let with_key = crate::shortcuts::tooltip;
         imp.add_remote_source_button
             .set_tooltip_text(Some(&if dest_is_remote {
-                "The destination is already remote — rsync cannot have both ends on other machines"
-                    .to_string()
+                i18n("The destination is already remote — rsync cannot have both ends on other machines")
             } else if source_is_remote {
-                with_key("Change the remote source", "win.remote-source")
+                with_key(&i18n("Change the remote source"), "win.remote-source")
             } else {
-                with_key("Pull from a remote machine over SSH", "win.remote-source")
+                with_key(&i18n("Pull from a remote machine over SSH"), "win.remote-source")
             }));
         imp.remote_dest_button
             .set_tooltip_text(Some(&if source_is_remote {
-                "The source is already remote — rsync cannot have both ends on other machines"
-                    .to_string()
+                i18n("The source is already remote — rsync cannot have both ends on other machines")
             } else if dest_is_remote {
-                with_key("Change the remote destination", "win.remote-destination")
+                with_key(&i18n("Change the remote destination"), "win.remote-destination")
             } else {
                 with_key(
-                    "Send to a remote machine over SSH",
+                    &i18n("Send to a remote machine over SSH"),
                     "win.remote-destination",
                 )
             }));
@@ -1014,10 +1013,13 @@ impl ForesightWindow {
             .any(|r| r.kind == kind && r.pattern == pattern);
         if duplicate {
             let verb = match kind {
-                FilterKind::Include => "included",
-                FilterKind::Exclude => "excluded",
+                FilterKind::Include => i18n("included"),
+                FilterKind::Exclude => i18n("excluded"),
             };
-            self.toast(&format!("“{pattern}” is already {verb}"));
+            self.toast(&i18n_k(
+                "“{pattern}” is already {verb}",
+                &[("pattern", pattern), ("verb", &verb)],
+            ));
             return false;
         }
 
@@ -1205,7 +1207,7 @@ impl ForesightWindow {
             if let Some(suggestion) = dead_anchor.and_then(|d| d.suggestion) {
                 let fix = gtk::Button::builder()
                     .label("Fix")
-                    .tooltip_text(format!("Change to {suggestion}"))
+                    .tooltip_text(i18n_f("Change to {}", &[&suggestion]))
                     .valign(gtk::Align::Center)
                     .build();
                 fix.connect_clicked(glib::clone!(
@@ -1242,7 +1244,7 @@ impl ForesightWindow {
 
             let up = gtk::Button::builder()
                 .icon_name("go-up-symbolic")
-                .tooltip_text("Apply this rule earlier")
+                .tooltip_text(&i18n("Apply this rule earlier"))
                 .valign(gtk::Align::Center)
                 .css_classes(["flat"])
                 .sensitive(index > 0)
@@ -1256,7 +1258,7 @@ impl ForesightWindow {
 
             let down = gtk::Button::builder()
                 .icon_name("go-down-symbolic")
-                .tooltip_text("Apply this rule later")
+                .tooltip_text(&i18n("Apply this rule later"))
                 .valign(gtk::Align::Center)
                 .css_classes(["flat"])
                 .sensitive(index < last)
@@ -1270,7 +1272,7 @@ impl ForesightWindow {
 
             let remove = gtk::Button::builder()
                 .icon_name("edit-delete-symbolic")
-                .tooltip_text("Remove this rule")
+                .tooltip_text(&i18n("Remove this rule"))
                 .valign(gtk::Align::Center)
                 .css_classes(["flat"])
                 .build();
@@ -1292,26 +1294,26 @@ impl ForesightWindow {
     /// that their order decides ties, so neither needs the expander open to see.
     fn refresh_filters_state(&self) {
         let imp = self.imp();
-        let n = imp.filters.borrow().len();
+        let n = imp.filters.borrow().len() as u32;
         let mut subtitle = match n {
-            0 => "Skip or keep paths by pattern (--exclude / --include)".to_string(),
-            1 => "1 rule".to_string(),
-            n => format!("{n} rules · the first one that matches wins"),
+            0 => i18n("Skip or keep paths by pattern (--exclude / --include)"),
+            n => ni18n("1 rule", "{n} rules · the first one that matches wins", n)
+                .replace("{n}", &n.to_string()),
         };
         // Visible with the expander shut: a rule that does nothing is the one
         // thing about this list that must not need opening it to find out.
         let idle = self.idle_rules().len();
         if idle > 0 {
             subtitle.push_str(&match idle {
-                1 => " · 1 matches nothing".to_string(),
-                k => format!(" · {k} match nothing"),
+                1 => i18n(" · 1 matches nothing"),
+                k => i18n_k(" · {k} match nothing", &[("k", &k.to_string())]),
             });
         }
         let inert = self.inert_includes().len();
         if inert > 0 {
             subtitle.push_str(&match inert {
-                1 => " · 1 has no effect".to_string(),
-                k => format!(" · {k} have no effect"),
+                1 => i18n(" · 1 has no effect"),
+                k => i18n_k(" · {k} have no effect", &[("k", &k.to_string())]),
             });
         }
         imp.filters_row.set_subtitle(&subtitle);
@@ -1353,7 +1355,7 @@ impl ForesightWindow {
 
     fn choose_dest(&self) {
         let dialog = gtk::FileDialog::builder()
-            .title("Select destination folder")
+            .title(i18n("Select destination folder"))
             .modal(true)
             .build();
         glib::spawn_future_local(glib::clone!(
@@ -1396,7 +1398,7 @@ impl ForesightWindow {
             Some(e) => {
                 imp.sources_placeholder.set_visible(true);
                 imp.sources_placeholder.set_sensitive(true);
-                imp.sources_placeholder.set_title("Remote source");
+                imp.sources_placeholder.set_title(&i18n("Remote source"));
                 imp.sources_placeholder
                     .set_subtitle(&glib::markup_escape_text(&e.to_string()));
                 imp.clear_remote_source_button.set_visible(true);
@@ -1404,9 +1406,10 @@ impl ForesightWindow {
             None => {
                 imp.sources_placeholder.set_visible(sources.is_empty());
                 imp.sources_placeholder.set_sensitive(false);
-                imp.sources_placeholder.set_title("No sources yet");
-                imp.sources_placeholder
-                    .set_subtitle("Use the buttons above, or drop files and folders here");
+                imp.sources_placeholder.set_title(&i18n("No sources yet"));
+                imp.sources_placeholder.set_subtitle(&i18n(
+                    "Use the buttons above, or drop files and folders here",
+                ));
                 imp.clear_remote_source_button.set_visible(false);
             }
         }
@@ -1590,7 +1593,7 @@ impl ForesightWindow {
     /// whose button opens the dialog with the path and the reason in it.
     fn announce_unreadable_presets(&self, error: &profiles::LoadError) {
         let toast = adw::Toast::builder()
-            .title("Saved presets could not be read")
+            .title(&i18n("Saved presets could not be read"))
             .button_label("Details")
             .priority(adw::ToastPriority::High)
             .timeout(0)
@@ -1599,7 +1602,7 @@ impl ForesightWindow {
         toast.connect_button_clicked(glib::clone!(
             #[weak(rename_to = win)]
             self,
-            move |_| win.show_preset_error("Presets could not be read", &body)
+            move |_| win.show_preset_error(&i18n("Presets could not be read"), &body)
         ));
         self.imp().toast_overlay.add_toast(toast);
     }
@@ -1626,7 +1629,7 @@ impl ForesightWindow {
                 None => "",
             });
         imp.suppress_combo.set(true);
-        let list = gtk::StringList::new(&["Choose a preset…"]);
+        let list = gtk::StringList::new(&[&i18n("Choose a preset…")]);
         for p in imp.profiles.borrow().iter() {
             list.append(&p.name);
         }
@@ -1658,12 +1661,12 @@ impl ForesightWindow {
             .activates_default(true)
             .build();
         let dialog = adw::AlertDialog::builder()
-            .heading("Save preset")
-            .body("Save the current Advanced options under a name.")
+            .heading(i18n("Save preset"))
+            .body(i18n("Save the current Advanced options under a name."))
             .extra_child(&entry)
             .build();
-        dialog.add_response("cancel", "Cancel");
-        dialog.add_response("save", "Save");
+        dialog.add_response("cancel", &i18n("Cancel"));
+        dialog.add_response("save", &i18n("Save"));
         dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("save"));
         dialog.set_close_response("cancel");
@@ -1691,10 +1694,10 @@ impl ForesightWindow {
     fn upsert_preset(&self, name: String) {
         match self.try_upsert_preset(&name) {
             Ok(saved) => {
-                self.announce_saved("Preset saved", &format!("Saved preset “{name}”"), &saved)
+                self.announce_saved(&i18n("Preset saved"), &i18n_k("Saved preset “{name}”", &[("name", &name)]), &saved)
             }
             Err(e) => self.show_preset_error(
-                "Preset not saved",
+                &i18n("Preset not saved"),
                 &format!("“{name}” was not saved: {e}.\n\nYour presets are as they were."),
             ),
         }
@@ -1743,14 +1746,17 @@ impl ForesightWindow {
     fn delete_selected_preset(&self) {
         match self.try_delete_selected_preset() {
             Ok(Some((name, saved))) => self.announce_saved(
-                "Preset deleted",
-                &format!("Deleted preset “{name}”"),
+                &i18n("Preset deleted"),
+                &i18n_k("Deleted preset “{name}”", &[("name", &name)]),
                 &saved,
             ),
             Ok(None) => {}
             Err((name, e)) => self.show_preset_error(
-                "Preset not deleted",
-                &format!("“{name}” is still saved: {e}.\n\nYour presets are as they were."),
+                &i18n("Preset not deleted"),
+                &i18n_f(
+                    "“{}” is still saved: {}.\n\nYour presets are as they were.",
+                    &[&name, &e.to_string()],
+                ),
             ),
         }
     }
@@ -1913,7 +1919,7 @@ impl ForesightWindow {
             return;
         }
         let dialog = adw::AlertDialog::builder()
-            .heading("Stop the transfer and close?")
+            .heading(&i18n("Stop the transfer and close?"))
             .body(close_question_body(kind))
             .build();
         dialog.add_response("keep", "Keep Transferring");
@@ -2167,15 +2173,19 @@ impl ForesightWindow {
             PreviewOutcome::Confirm => self.confirm_idle_excludes_then_sync(),
             PreviewOutcome::Report => {
                 let n = imp.preview_store.get().map(|s| s.n_items()).unwrap_or(0);
-                self.toast(&format!("Preview: {n} change(s)"));
+                let msg = ni18n("Preview: {n} change", "Preview: {n} changes", n as u32);
+                self.toast(&msg.replace("{n}", &n.to_string()));
                 let idle = self.idle_rules();
                 if !idle.is_empty() {
                     let filters = imp.filters.borrow();
                     let names: Vec<&str> =
                         idle.iter().map(|&i| filters[i].pattern.as_str()).collect();
                     let title = match names.len() {
-                        1 => format!("A filter rule matched nothing: {}", names[0]),
-                        n => format!("{n} filter rules matched nothing: {}", names.join(", ")),
+                        1 => i18n_f("A filter rule matched nothing: {}", &[names[0]]),
+                        n => i18n_f(
+                            "{} filter rules matched nothing: {}",
+                            &[&n.to_string(), &names.join(", ")],
+                        ),
                     };
                     self.show_banner(&title, BannerButton::None);
                     imp.filter_banner.set(true);
@@ -2197,14 +2207,14 @@ impl ForesightWindow {
                     &imp.run_errors.borrow(),
                 );
                 let dialog = adw::AlertDialog::builder()
-                    .heading("Dry run incomplete — nothing was transferred")
+                    .heading(&i18n("Dry run incomplete — nothing was transferred"))
                     .body(body)
                     .build();
                 dialog.add_response("ok", "Close");
                 dialog.set_default_response(Some("ok"));
                 dialog.present(Some(self));
             }
-            PreviewOutcome::Cancelled => self.toast("Dry run cancelled. Nothing was transferred."),
+            PreviewOutcome::Cancelled => self.toast(&i18n("Dry run cancelled. Nothing was transferred.")),
             // A dry run that itself failed (e.g. bad path): surface it as any
             // failed run is.
             // Only `Severity::Error` arrives here, which asks nothing about
@@ -2258,35 +2268,40 @@ impl ForesightWindow {
             return;
         }
 
-        let pick =
-            |n: usize, one: &'static str, many: &'static str| if n == 1 { one } else { many };
+        let pick = |n: usize, one: &str, many: &str| -> String {
+            if n == 1 { one.to_string() } else { many.to_string() }
+        };
         let heading = match (idle.len(), inert.len()) {
-            (0, 1) => "An include rule has no effect".to_string(),
-            (0, n) => format!("{n} include rules have no effect"),
-            (1, 0) => "An exclude rule matched nothing".to_string(),
-            (n, 0) => format!("{n} exclude rules matched nothing"),
-            _ => "Filter rules are not holding anything back".to_string(),
+            (0, 1) => i18n("An include rule has no effect"),
+            (0, n) => i18n_k("{n} include rules have no effect", &[("n", &n.to_string())]),
+            (1, 0) => i18n("An exclude rule matched nothing"),
+            (n, 0) => i18n_k("{n} exclude rules matched nothing", &[("n", &n.to_string())]),
+            _ => i18n("Filter rules are not holding anything back"),
         };
         let mut parts = Vec::new();
         if !idle.is_empty() {
-            parts.push(format!(
+            parts.push(i18n_f(
                 "{}\n\nNothing is being held back by {}, so whatever {} meant to keep \
                  in the source will be moved with everything else.",
-                idle.join("\n"),
-                pick(idle.len(), "this rule", "these rules"),
-                pick(idle.len(), "it was", "they were"),
+                &[
+                    &idle.join("\n"),
+                    &pick(idle.len(), &i18n("this rule"), &i18n("these rules")),
+                    &pick(idle.len(), &i18n("it was"), &i18n("they were")),
+                ],
             ));
         }
         if !inert.is_empty() {
-            parts.push(format!(
+            parts.push(i18n_f(
                 "{}\n\nNo Exclude rule comes after {}, and files no rule matches are \
                  moved too — so every file will be moved, not only what {} {}. End the \
                  list with Include */ and Exclude * to move only what the Include \
                  rules match.",
-                inert.join("\n"),
-                pick(inert.len(), "this rule", "these rules"),
-                pick(inert.len(), "it", "they"),
-                pick(inert.len(), "matches", "match"),
+                &[
+                    &inert.join("\n"),
+                    &pick(inert.len(), &i18n("this rule"), &i18n("these rules")),
+                    &pick(inert.len(), &i18n("it"), &i18n("they")),
+                    &pick(inert.len(), &i18n("matches"), &i18n("match")),
+                ],
             ));
         }
         let body = format!(
@@ -2327,7 +2342,7 @@ impl ForesightWindow {
         self.hide_banner();
         imp.run_errors.borrow_mut().clear();
         imp.overall_progress.set_fraction(0.0);
-        imp.overall_progress.set_text(Some("Starting…"));
+        imp.overall_progress.set_text(Some(&i18n("Starting…")));
         imp.current_file_label.set_label("");
         imp.main_stack.set_visible_child_name("transfer");
 
@@ -2372,7 +2387,7 @@ impl ForesightWindow {
                 imp.overall_progress
                     .set_fraction(f64::from(p.percent) / 100.0);
                 let text = if p.scanning() {
-                    "Scanning…".to_string()
+                    i18n("Scanning…")
                 } else {
                     format!("{}%  ·  {}  ·  {}", p.percent, p.rate_human, p.elapsed)
                 };
@@ -2400,7 +2415,7 @@ impl ForesightWindow {
         // Completion is process exit, never percent==100 (rsync can end at 99%).
         if completion.severity == Severity::Success {
             imp.overall_progress.set_fraction(1.0);
-            imp.overall_progress.set_text(Some("Done"));
+            imp.overall_progress.set_text(Some(&i18n("Done")));
         }
         self.show_completion(completion, kind);
     }
@@ -2417,12 +2432,12 @@ impl ForesightWindow {
             Severity::Success => {
                 let toast = adw::Toast::builder()
                     .title(&completion.message)
-                    .button_label("New Job")
+                    .button_label(i18n("New Job"))
                     .action_name("win.new-job")
                     .build();
                 self.imp().toast_overlay.add_toast(toast);
             }
-            Severity::Cancelled => self.toast("Sync cancelled."),
+            Severity::Cancelled => self.toast(&i18n("Sync cancelled.")),
             // Still only a banner: nothing is put in front of the user. What
             // changes is that the banner leads to what rsync reported.
             Severity::Partial => {
@@ -2448,8 +2463,8 @@ impl ForesightWindow {
             .heading(heading)
             .body(body)
             .build();
-        dialog.add_response("cancel", "Cancel");
-        dialog.add_response("sync", "Delete and Sync");
+        dialog.add_response("cancel", &i18n("Cancel"));
+        dialog.add_response("sync", &i18n("Delete and Sync"));
         dialog.set_response_appearance("sync", adw::ResponseAppearance::Destructive);
         dialog.set_default_response(Some("cancel"));
         dialog.set_close_response("cancel");
@@ -2477,17 +2492,20 @@ impl ForesightWindow {
         let errors = self.imp().run_errors.borrow();
         let mut body = message.to_string();
         if let Some(code) = code {
-            body.push_str(&format!("\n\nrsync exit code {code}."));
+            body.push_str(&i18n_k(
+                "\n\nrsync exit code {code}.",
+                &[("code", &code.to_string())],
+            ));
         }
         if !errors.is_empty() {
             body.push_str("\n\n");
             body.push_str(&errors.join("\n"));
         }
         let dialog = adw::AlertDialog::builder()
-            .heading("Sync failed")
+            .heading(i18n("Sync failed"))
             .body(body)
             .build();
-        dialog.add_response("ok", "Close");
+        dialog.add_response("ok", &i18n("Close"));
         dialog.set_default_response(Some("ok"));
         dialog.present(Some(self));
     }
@@ -2510,14 +2528,14 @@ impl ForesightWindow {
     fn report_spawn_error(&self, error: &glib::Error) {
         *self.imp().runner.borrow_mut() = None;
         self.refresh_action_sensitivity();
-        self.show_error_dialog(&format!("Could not start rsync: {error}"));
+        self.show_error_dialog(&i18n_f("Could not start rsync: {}", &[&error.to_string()]));
     }
 
     /// What a partial transfer reported, on request: the banner's button
     /// leads here. Never opened by the run itself.
     fn present_partial_report(&self, report: &PartialReport) {
         let dialog = adw::AlertDialog::builder()
-            .heading(PARTIAL_HEADING)
+            .heading(&i18n(PARTIAL_HEADING))
             .body(report.body())
             .build();
         dialog.add_response("ok", "Close");
@@ -2665,7 +2683,7 @@ impl PartialReport {
 
 /// Heading of the dialog a partial transfer's banner leads to. Not "Sync
 /// failed": the sync ran to its end.
-const PARTIAL_HEADING: &str = "Sync finished with problems";
+const PARTIAL_HEADING: &str = crate::i18n::gettext_noop("Sync finished with problems");
 
 /// rsync's one line saying that it stopped deleting because of an I/O error.
 const DELETION_SKIPPED: &str = "IO error encountered -- skipping file deletion";
@@ -2690,16 +2708,16 @@ fn partial_banner_text(message: &str, code: Option<i32>, problems: usize) -> Str
     let mut text = message.to_string();
     match problems {
         0 => {
-            text.push_str(
+            text.push_str(&i18n(
                 " No specific errors were collected; rsync's output is in the activity log",
-            );
+            ));
             if let Some(code) = code {
-                text.push_str(&format!(" (exit code {code})"));
+                text.push_str(&i18n_f(" (exit code {})", &[&code.to_string()]));
             }
             text.push('.');
         }
-        1 => text.push_str(" 1 problem reported."),
-        n => text.push_str(&format!(" {n} problems reported.")),
+        1 => text.push_str(&i18n(" 1 problem reported.")),
+        n => text.push_str(&i18n_f(" {} problems reported.", &[&n.to_string()])),
     }
     text
 }
@@ -2717,45 +2735,52 @@ const DELETIONS_LISTED: usize = 20;
 /// the body names the first [`DELETIONS_LISTED`] verbatim, and anything past
 /// that is counted, never dropped without a word.
 fn deletion_confirmation(deletions: &[String]) -> (String, String) {
-    let heading = format!("Delete {} file(s) in the destination?", deletions.len());
+    let n = deletions.len() as u32;
+    let heading = ni18n(
+        "Delete {} file in the destination?",
+        "Delete {} files in the destination?",
+        n,
+    )
+    .replace("{}", &n.to_string());
     let mut lines: Vec<String> = deletions.iter().take(DELETIONS_LISTED).cloned().collect();
     if deletions.len() > DELETIONS_LISTED {
-        lines.push(format!("…and {} more", deletions.len() - DELETIONS_LISTED));
+        let rest = (deletions.len() - DELETIONS_LISTED).to_string();
+        lines.push(i18n_f("…and {} more", &[&rest]));
     }
     (heading, lines.join("\n"))
 }
 
 fn partial_report_body(kind: Option<RunKind>, code: Option<i32>, problems: &[String]) -> String {
-    let mut body = String::from("The sync ran to its end, but not everything went through. ");
+    let mut body = i18n("The sync ran to its end, but not everything went through. ");
     body.push_str(&match problems.len() {
-        0 => "rsync reported no error lines.".to_string(),
-        1 => "rsync reported 1 problem, shown below.".to_string(),
-        n => format!("rsync reported {n} problems, shown below."),
+        0 => i18n("rsync reported no error lines."),
+        1 => i18n("rsync reported 1 problem, shown below."),
+        n => i18n_f("rsync reported {} problems, shown below.", &[&n.to_string()]),
     });
     if let Some(RunKind::Transfer { moves, deletes }) = kind {
         if deletes && problems.iter().any(|p| p.starts_with(DELETION_SKIPPED)) {
-            body.push_str(
+            body.push_str(&i18n(
                 "\n\nMirror deletions stopped part-way. Some files may already have \
                  been deleted from the destination; others that were due to be \
                  deleted were left there.",
-            );
+            ));
         }
         if moves {
-            body.push_str(
+            body.push_str(&i18n(
                 "\n\nThis was a move. Files that transferred were removed from the \
                  source; files that did not transfer are still in the source.",
-            );
+            ));
         }
     }
     if let Some(code) = code {
-        body.push_str(&format!("\n\nrsync exit code {code}."));
+        body.push_str(&i18n_f("\n\nrsync exit code {}.", &[&code.to_string()]));
     }
     if !problems.is_empty() {
         const MAX: usize = 20;
         body.push_str("\n\n");
         body.push_str(&problems[..problems.len().min(MAX)].join("\n"));
         if problems.len() > MAX {
-            body.push_str(&format!("\n…and {} more", problems.len() - MAX));
+            body.push_str(&i18n_f("\n…and {} more", &[&(problems.len() - MAX).to_string()]));
         }
     }
     body
@@ -2765,16 +2790,16 @@ fn partial_report_body(kind: Option<RunKind>, code: Option<i32>, problems: &[Str
 /// the dry run rather than borrowed from `classify_exit`, whose wording is
 /// about files that were "not transferred" — here none were meant to be.
 fn incomplete_preview_notice(code: Option<i32>, errors: usize) -> String {
-    let mut text = String::from("Dry run incomplete");
+    let mut text = i18n("Dry run incomplete");
     match errors {
         0 => {}
-        1 => text.push_str(" — rsync reported 1 error"),
-        n => text.push_str(&format!(" — rsync reported {n} errors")),
+        1 => text.push_str(&i18n(" — rsync reported 1 error")),
+        n => text.push_str(&i18n_f(" — rsync reported {} errors", &[&n.to_string()])),
     }
     if let Some(code) = code {
-        text.push_str(&format!(" (exit code {code})"));
+        text.push_str(&i18n_f(" (exit code {})", &[&code.to_string()]));
     }
-    text.push_str(". This list may be missing changes. Nothing was transferred.");
+    text.push_str(&i18n(". This list may be missing changes. Nothing was transferred."));
     text
 }
 
@@ -2782,36 +2807,36 @@ fn incomplete_preview_notice(code: Option<i32>, errors: usize) -> String {
 /// incomplete: that nothing happened, why the sync was not started, and what
 /// rsync reported.
 fn refused_start_body(deletes: bool, moves: bool, code: Option<i32>, errors: &[String]) -> String {
-    let mut body = String::from(
+    let mut body = i18n(
         "The sync was not started. Nothing was transferred, deleted or moved.\n\n\
          rsync could not finish the dry run, so the Preview may be missing changes.",
     );
     if deletes {
-        body.push_str(
+        body.push_str(&i18n(
             " Mirror deletions removes files from the destination, and the list \
              of them to confirm cannot be trusted to be complete.",
-        );
+        ));
     }
     if moves {
-        body.push_str(
+        body.push_str(&i18n(
             " Move files removes each file from the source once it has \
              transferred, and whether the exclude rules hold anything back \
              cannot be judged.",
-        );
+        ));
     }
-    body.push_str(
+    body.push_str(&i18n(
         "\n\nThe Preview shows what rsync did find. Fix what is reported below, \
          then start again.",
-    );
+    ));
     if let Some(code) = code {
-        body.push_str(&format!("\n\nrsync exit code {code}."));
+        body.push_str(&i18n_f("\n\nrsync exit code {}.", &[&code.to_string()]));
     }
     if !errors.is_empty() {
         const MAX: usize = 20;
         body.push_str("\n\n");
         body.push_str(&errors[..errors.len().min(MAX)].join("\n"));
         if errors.len() > MAX {
-            body.push_str(&format!("\n…and {} more", errors.len() - MAX));
+            body.push_str(&i18n_f("\n…and {} more", &[&(errors.len() - MAX).to_string()]));
         }
     }
     body
@@ -2821,17 +2846,17 @@ fn refused_start_body(deletes: bool, moves: bool, code: Option<i32>, errors: &[S
 /// run it is asked about: the sentences on moving and deleting appear when
 /// that run is doing those things.
 fn close_question_body(kind: RunKind) -> String {
-    let mut body = String::from(
+    let mut body = i18n(
         "A transfer is in progress. Stopping it ends rsync where it is: files \
          already transferred stay in the destination, and the rest are not \
          transferred.",
     );
     if let RunKind::Transfer { moves, deletes } = kind {
         if moves {
-            body.push_str("\n\nFiles already moved are gone from the source.");
+            body.push_str(&i18n("\n\nFiles already moved are gone from the source."));
         }
         if deletes {
-            body.push_str("\n\nFiles already deleted from the destination stay deleted.");
+            body.push_str(&i18n("\n\nFiles already deleted from the destination stay deleted."));
         }
     }
     body
@@ -2839,20 +2864,21 @@ fn close_question_body(kind: RunKind) -> String {
 
 /// What the Details dialog says when the presets file did not load.
 fn unreadable_presets_notice(error: &profiles::LoadError) -> String {
-    format!(
-        "Your saved presets were not loaded: {error}.\n\n\
+    i18n_f(
+        "Your saved presets were not loaded: {}.\n\n\
          The file has not been changed. If you save a preset, the file will \
-         first be moved aside, unchanged, and a new one started in its place."
+         first be moved aside, unchanged, and a new one started in its place.",
+        &[&error.to_string()],
     )
 }
 
 /// What is said after a save that had to move the unreadable file aside.
 fn moved_aside_notice(to: &std::path::Path) -> String {
-    format!(
+    i18n_f(
         "The presets file that was there could not be read, so it was not \
          overwritten. It was moved, unchanged, to “{}”, and a new presets file \
          was started in its place.",
-        to.display()
+        &[&to.display().to_string()],
     )
 }
 
@@ -4888,7 +4914,7 @@ impl ForesightWindow {
                 self.visible_dialog().is_none() && !banner.is_revealed(),
                 format!("{} dialog={:?}", banner_state(self), shown(self)),
             );
-            self.show_banner("Completed.", BannerButton::NewJob);
+            self.show_banner(&i18n("Completed."), BannerButton::NewJob);
             check(
                 "the banner of a finished transfer is New Job again",
                 banner.is_revealed()
@@ -5338,7 +5364,7 @@ mod tests {
         let paths = |n: usize| (1..=n).map(|i| format!("dst/f{i}")).collect::<Vec<_>>();
 
         let (heading, body) = deletion_confirmation(&paths(1));
-        assert_eq!(heading, "Delete 1 file(s) in the destination?");
+        assert_eq!(heading, "Delete 1 file in the destination?");
         assert_eq!(body, "dst/f1");
 
         // Exactly at the limit: every path, no summary line.
@@ -5357,7 +5383,7 @@ mod tests {
 
         // Far past: listed + counted always adds up to the heading.
         let (heading, body) = deletion_confirmation(&paths(5000));
-        assert_eq!(heading, "Delete 5000 file(s) in the destination?");
+        assert_eq!(heading, "Delete 5000 files in the destination?");
         assert!(body.ends_with("…and 4980 more"));
         assert!(!body.contains("dst/f21\n"));
 

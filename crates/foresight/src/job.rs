@@ -554,6 +554,49 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+/// rsync's exit code for "received SIGUSR1 or SIGINT" (SIGTERM and SIGHUP end
+/// it the same way). It is a cancel only when Foresight sent the signal.
+const RSYNC_INTERRUPTED: i32 = 20;
+
+/// The message for a run that something other than Foresight ended: `signal`
+/// is the one that killed rsync, or `None` when rsync reported being
+/// interrupted itself. Plain about the cause, because the run did not finish
+/// and, for a mirror, may have deleted some of what it was going to.
+fn stopped_from_outside(signal: Option<i32>) -> String {
+    let how = match signal {
+        Some(sig) => match signal_name(sig) {
+            Some(name) => format!("killed by signal {sig}, {name}"),
+            None => format!("killed by signal {sig}"),
+        },
+        None => "it received an interrupt signal".to_string(),
+    };
+    format!(
+        "rsync stopped unexpectedly ({how}). It may have crashed, or the \
+         system may have run out of memory, or another program ended it. \
+         The destination may be incomplete."
+    )
+}
+
+fn signal_name(sig: i32) -> Option<&'static str> {
+    Some(match sig {
+        libc::SIGHUP => "SIGHUP",
+        libc::SIGINT => "SIGINT",
+        libc::SIGQUIT => "SIGQUIT",
+        libc::SIGILL => "SIGILL",
+        libc::SIGABRT => "SIGABRT",
+        libc::SIGBUS => "SIGBUS",
+        libc::SIGFPE => "SIGFPE",
+        libc::SIGKILL => "SIGKILL",
+        libc::SIGUSR1 => "SIGUSR1",
+        libc::SIGSEGV => "SIGSEGV",
+        libc::SIGUSR2 => "SIGUSR2",
+        libc::SIGPIPE => "SIGPIPE",
+        libc::SIGALRM => "SIGALRM",
+        libc::SIGTERM => "SIGTERM",
+        _ => return None,
+    })
+}
+
 /// POSIX SIGTERM — asks rsync to stop cleanly (it exits ~20 → "cancelled").
 const SIGTERM: i32 = 15;
 
@@ -929,20 +972,37 @@ where
                 .is_ok();
             // `cancelled` comes first and is always set on the way to an
             // abandoned run, so the exit status is only ever asked of a process
-            // that has one.
-            let completion = if cancelled.get() || !reaped || proc.has_signaled() {
+            // that has one. Only what Foresight asked for is a cancel: a
+            // signal it did not send, or rsync's "interrupted" exit 20 that it
+            // did not provoke, means something else ended the run, and the
+            // destination may be half done.
+            let completion = if cancelled.get() || !reaped {
                 Completion {
                     severity: Severity::Cancelled,
                     message: "Sync was cancelled.".to_string(),
                     code: None,
                 }
+            } else if proc.has_signaled() {
+                Completion {
+                    severity: Severity::Error,
+                    message: stopped_from_outside(Some(proc.term_sig())),
+                    code: None,
+                }
             } else {
                 let code = proc.exit_status();
-                let (severity, message) = classify_exit(code);
-                Completion {
-                    severity,
-                    message,
-                    code: Some(code),
+                if code == RSYNC_INTERRUPTED {
+                    Completion {
+                        severity: Severity::Error,
+                        message: stopped_from_outside(None),
+                        code: Some(code),
+                    }
+                } else {
+                    let (severity, message) = classify_exit(code);
+                    Completion {
+                        severity,
+                        message,
+                        code: Some(code),
+                    }
                 }
             };
             // In this order: the outcome is settled, then the runner is
@@ -3741,5 +3801,103 @@ mod tests {
             "{after}"
         );
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
+/// What a run reports when it ends in a way Foresight did not ask for.
+#[cfg(test)]
+mod unasked_stop_tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    fn outcome(script: &str) -> Completion {
+        let completion: Rc<RefCell<Option<Completion>>> = Rc::new(RefCell::new(None));
+        let ctx = glib::MainContext::new();
+        ctx.with_thread_default(|| {
+            let main_loop = glib::MainLoop::new(Some(&ctx), false);
+            let ml = main_loop.clone();
+            let comp = completion.clone();
+            let _runner = spawn_program(
+                OsStr::new("sh"),
+                vec![OsString::from("-c"), OsString::from(script)],
+                |_ev| {},
+                move |c: Completion| {
+                    *comp.borrow_mut() = Some(c);
+                    ml.quit();
+                },
+            )
+            .expect("spawn sh");
+            main_loop.run();
+        })
+        .expect("thread-default context");
+        let c = completion.borrow().clone().expect("on_done fired");
+        c
+    }
+
+    #[test]
+    fn a_crash_is_an_error_naming_the_signal() {
+        let c = outcome("echo working; kill -SEGV $$");
+        assert_eq!(c.severity, Severity::Error, "{c:?}");
+        assert!(c.message.contains("SIGSEGV"), "{}", c.message);
+        assert!(c.message.contains("incomplete"), "{}", c.message);
+    }
+
+    #[test]
+    fn an_outside_kill_is_an_error_naming_the_signal() {
+        let c = outcome("echo working; kill -KILL $$");
+        assert_eq!(c.severity, Severity::Error, "{c:?}");
+        assert!(c.message.contains("SIGKILL"), "{}", c.message);
+    }
+
+    #[test]
+    fn an_outside_term_is_an_error() {
+        let c = outcome("kill -TERM $$");
+        assert_eq!(c.severity, Severity::Error, "{c:?}");
+        assert!(c.message.contains("SIGTERM"), "{}", c.message);
+    }
+
+    /// rsync's own answer to SIGTERM, SIGINT or SIGHUP; when Foresight did not
+    /// send it, somebody else did.
+    #[test]
+    fn exit_20_nobody_asked_for_is_an_error() {
+        let c = outcome("exit 20");
+        assert_eq!(c.severity, Severity::Error, "{c:?}");
+        assert_eq!(c.code, Some(20));
+        assert!(c.message.contains("stopped"), "{}", c.message);
+    }
+
+    /// Foresight's own stop is still a cancel, whether the child dies of the
+    /// signal or answers it with exit 20 as rsync does.
+    #[test]
+    fn a_stop_foresight_asked_for_stays_a_cancel() {
+        for script in ["sleep 30", "trap 'exit 20' TERM; while :; do sleep 0.1; done"] {
+            let completion: Rc<RefCell<Option<Completion>>> = Rc::new(RefCell::new(None));
+            let ctx = glib::MainContext::new();
+            ctx.with_thread_default(|| {
+                let main_loop = glib::MainLoop::new(Some(&ctx), false);
+                let ml = main_loop.clone();
+                let comp = completion.clone();
+                let runner = spawn_program(
+                    OsStr::new("sh"),
+                    vec![OsString::from("-c"), OsString::from(script)],
+                    |_ev| {},
+                    move |c: Completion| {
+                        *comp.borrow_mut() = Some(c);
+                        ml.quit();
+                    },
+                )
+                .expect("spawn sh");
+                // Give the shell time to install its trap before it is asked.
+                glib::spawn_future_local(async move {
+                    glib::timeout_future(Duration::from_millis(300)).await;
+                    runner.stop();
+                });
+                main_loop.run();
+            })
+            .expect("thread-default context");
+            let c = completion.borrow().clone().expect("on_done fired");
+            assert_eq!(c.severity, Severity::Cancelled, "{script}: {c:?}");
+        }
     }
 }

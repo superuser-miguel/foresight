@@ -1861,8 +1861,8 @@ impl ForesightWindow {
             ("add-file", local_allowed),
             ("remote-source", remote_source_allowed),
             ("remote-destination", remote_dest_allowed),
-            // The destination row stays clickable during a run. The key is
-            // held to the stricter rule the other endpoint controls follow.
+            // Locked during a run, like the destination row above and the
+            // other endpoint controls: the job must not change under a run.
             ("choose-destination", !running),
             ("add-filter-rule", true),
             ("save-preset", true),

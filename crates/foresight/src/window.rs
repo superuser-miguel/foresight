@@ -14,6 +14,7 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::change_object::ChangeObject;
@@ -23,6 +24,7 @@ use crate::job::{
     Runner, Source, TransferTop,
 };
 use crate::log_object::LogObject;
+use crate::overlap;
 use crate::profiles::{self, Profile};
 use rsync_events::{Event, Severity};
 
@@ -2011,6 +2013,56 @@ impl ForesightWindow {
     }
 
     fn on_start_clicked(&self) {
+        self.unless_overlapping(Self::start_checked);
+    }
+
+    /// Run `then` unless the destination overlaps a source, in which case say
+    /// so and stop: nothing, not even a dry run, may start on such a job. This
+    /// is the first thing Start and Preview do, ahead of every other decision.
+    ///
+    /// Plain paths are compared on the spot. Portal handles need the portal's
+    /// answer first, and that is awaited rather than blocked on, so `then`
+    /// follows a moment later in that case.
+    fn unless_overlapping(&self, then: impl FnOnce(&Self) + 'static) {
+        let Some(job) = self.current_job() else {
+            return;
+        };
+        let ids = overlap::doc_ids(&job);
+        if ids.is_empty() {
+            match overlap::check(&job, &HashMap::new()) {
+                Some(found) => self.show_overlap(&found),
+                None => then(self),
+            }
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = win)]
+            self,
+            async move {
+                let hosts = overlap::host_paths(ids).await;
+                // A run that began while the portal was being asked stands.
+                if win.is_running() {
+                    return;
+                }
+                match overlap::check(&job, &hosts) {
+                    Some(found) => win.show_overlap(&found),
+                    None => then(&win),
+                }
+            }
+        ));
+    }
+
+    fn show_overlap(&self, found: &overlap::Overlap) {
+        let dialog = adw::AlertDialog::builder()
+            .heading("Folders overlap")
+            .body(found.explanation())
+            .build();
+        dialog.add_response("ok", "Close");
+        dialog.set_default_response(Some("ok"));
+        dialog.present(Some(self));
+    }
+
+    fn start_checked(&self) {
         let Some(job) = self.current_job() else {
             return;
         };
@@ -2026,7 +2078,7 @@ impl ForesightWindow {
         if job.delete || move_with_excludes || move_with_inert_include {
             // Always run a fresh dry run so the confirmation lists exactly the
             // deletions this sync will perform.
-            self.run_preview(true);
+            self.run_preview_checked(true);
         } else {
             self.run_sync();
         }
@@ -2036,6 +2088,10 @@ impl ForesightWindow {
     /// `then_confirm_start` is set, the deletion-confirmation dialog opens once
     /// the dry run finishes (the Start-with-delete path).
     fn run_preview(&self, then_confirm_start: bool) {
+        self.unless_overlapping(move |win| win.run_preview_checked(then_confirm_start));
+    }
+
+    fn run_preview_checked(&self, then_confirm_start: bool) {
         let Some(job) = self.current_job() else {
             return;
         };
@@ -5075,6 +5131,154 @@ impl ForesightWindow {
                 !base.exists() && !self.is_running() && self.visible_dialog().is_none(),
                 format!("{} still there", base.display()),
             );
+        }
+
+        // -- a destination that overlaps a source ----------------------------
+        //
+        // Copying a folder into itself grows one level deeper on every run, and
+        // with Mirror on the same overlap can delete from the source. So Start
+        // and Preview stop before any rsync exists, whatever Extra arguments
+        // say. Real host paths here: the selftest runs outside the sandbox.
+        {
+            let imp = self.imp();
+            let pump = |ms: u64| {
+                let ctx = glib::MainContext::default();
+                let elapsed = std::rc::Rc::new(std::cell::Cell::new(false));
+                glib::timeout_add_local_once(std::time::Duration::from_millis(ms), {
+                    let elapsed = elapsed.clone();
+                    move || elapsed.set(true)
+                });
+                while !elapsed.get() {
+                    ctx.iteration(true);
+                }
+            };
+            let finish = |w: &ForesightWindow| {
+                for _ in 0..150 {
+                    if !w.is_running() {
+                        break;
+                    }
+                    pump(100);
+                }
+                pump(100);
+            };
+            let dismiss = |w: &ForesightWindow| {
+                if let Some(dialog) = w.visible_dialog() {
+                    dialog.force_close();
+                    pump(600);
+                }
+            };
+            // Every path under `root`, so "unchanged" is a comparison and not
+            // a guess.
+            fn tree(root: &std::path::Path) -> Vec<String> {
+                let mut out = Vec::new();
+                let mut todo = vec![root.to_path_buf()];
+                while let Some(d) = todo.pop() {
+                    for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+                        out.push(e.path().display().to_string());
+                        if e.path().is_dir() {
+                            todo.push(e.path());
+                        }
+                    }
+                }
+                out.sort();
+                out
+            }
+            let refused_body = |w: &ForesightWindow| {
+                w.visible_dialog()
+                    .and_downcast::<adw::AlertDialog>()
+                    .map(|d| d.body().to_string())
+            };
+
+            let base = dir.join("overlap");
+            let _ = std::fs::remove_dir_all(&base);
+            let photos = base.join("photos");
+            let _ = std::fs::create_dir_all(photos.join("backup"));
+            let _ = std::fs::write(photos.join("a.txt"), "a");
+            let _ = std::fs::write(photos.join("backup/old.txt"), "old");
+            let before = tree(&base);
+
+            // Source inside nothing, destination inside the source, Mirror on.
+            self.clear_job();
+            self.add_source(&gio::File::for_path(&photos));
+            self.set_dest(&gio::File::for_path(photos.join("backup")));
+            imp.delete_row.set_active(true);
+            self.on_start_clicked();
+            let body = refused_body(self);
+            check(
+                "Start with the destination inside the source starts no run and says why",
+                !self.is_running()
+                    && body.as_deref().is_some_and(|b| {
+                        b.contains("“backup”") && b.contains("“photos”") && b.contains("inside")
+                    }),
+                format!("running={} body={body:?}", self.is_running()),
+            );
+            pump(300);
+            check(
+                "…and the source tree is as it was",
+                tree(&base) == before,
+                format!("{:?} != {before:?}", tree(&base)),
+            );
+            dismiss(self);
+
+            self.run_preview(false);
+            let body = refused_body(self);
+            check(
+                "Preview with the destination inside the source starts no run and says why",
+                !self.is_running() && body.is_some(),
+                format!("running={} body={body:?}", self.is_running()),
+            );
+            dismiss(self);
+
+            // The destination is the source itself.
+            self.clear_job();
+            self.add_source(&gio::File::for_path(&photos));
+            self.set_dest(&gio::File::for_path(&photos));
+            self.on_start_clicked();
+            let body = refused_body(self);
+            check(
+                "Start with the destination equal to the source starts no run",
+                !self.is_running() && body.is_some(),
+                format!("running={} body={body:?}", self.is_running()),
+            );
+            dismiss(self);
+
+            // A source inside the destination.
+            self.clear_job();
+            self.add_source(&gio::File::for_path(photos.join("backup")));
+            self.set_dest(&gio::File::for_path(&photos));
+            self.on_start_clicked();
+            let body = refused_body(self);
+            check(
+                "Start with a source inside the destination starts no run",
+                !self.is_running() && body.is_some(),
+                format!("running={} body={body:?}", self.is_running()),
+            );
+            dismiss(self);
+            pump(300);
+            check(
+                "…and nothing was written for any of the three",
+                tree(&base) == before,
+                format!("{:?} != {before:?}", tree(&base)),
+            );
+
+            // Neighbours whose names merely start alike are not overlapping,
+            // and an ordinary job is not held up.
+            self.clear_job();
+            let _ = std::fs::create_dir_all(base.join("photos-old"));
+            self.add_source(&gio::File::for_path(&photos));
+            self.set_dest(&gio::File::for_path(base.join("photos-old")));
+            self.on_start_clicked();
+            let started = self.is_running();
+            let refused = self.visible_dialog().is_some();
+            finish(self);
+            check(
+                "a destination whose name only starts like the source's still runs",
+                started && !refused && base.join("photos-old/photos/a.txt").exists(),
+                format!("started={started} refused={refused}"),
+            );
+            dismiss(self);
+            self.clear_job();
+            let _ = std::fs::remove_dir_all(&base);
         }
 
         (pass, fail)

@@ -14,6 +14,7 @@ mod endpoint;
 mod help;
 mod job;
 mod log_object;
+mod overlap;
 mod profiles;
 mod remote_dialog;
 mod shortcuts;

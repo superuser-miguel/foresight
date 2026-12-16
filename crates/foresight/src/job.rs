@@ -561,8 +561,9 @@ const RSYNC_INTERRUPTED: i32 = 20;
 /// The message for a run that something other than Foresight ended: `signal`
 /// is the one that killed rsync, or `None` when rsync reported being
 /// interrupted itself. Plain about the cause, because the run did not finish
-/// and, for a mirror, may have deleted some of what it was going to.
-fn stopped_from_outside(signal: Option<i32>) -> String {
+/// and, for a mirror, may have deleted some of what it was going to. A dry run
+/// writes nothing, so for one the message says the preview is what is lost.
+fn stopped_from_outside(signal: Option<i32>, dry_run: bool) -> String {
     let how = match signal {
         Some(sig) => match signal_name(sig) {
             Some(name) => format!("killed by signal {sig}, {name}"),
@@ -570,11 +571,30 @@ fn stopped_from_outside(signal: Option<i32>) -> String {
         },
         None => "it received an interrupt signal".to_string(),
     };
+    let effect = if dry_run {
+        "Nothing was changed; the preview is incomplete."
+    } else {
+        "The destination may be incomplete."
+    };
     format!(
         "rsync stopped unexpectedly ({how}). It may have crashed, or the \
          system may have run out of memory, or another program ended it. \
-         The destination may be incomplete."
+         {effect}"
     )
+}
+
+/// Whether `argv` asks rsync for a dry run (`-n`, as [`Job::build_argv`] writes
+/// it, or the long form typed into the extra arguments).
+fn asks_for_dry_run(argv: &[OsString]) -> bool {
+    // Only options count: after a `--` (one typed into the extra arguments)
+    // rsync takes `-n` for a file name and really transfers, so a run with
+    // `-- -n` is not a dry run and must not be reported as one.
+    // A value that is literally `-n` (`--exclude -n` typed as two tokens)
+    // would still read as a dry run here; that needs an exclude pattern named
+    // "-n", and only the wording of a failure depends on it.
+    argv.iter()
+        .take_while(|a| *a != "--")
+        .any(|a| a == "-n" || a == "--dry-run")
 }
 
 fn signal_name(sig: i32) -> Option<&'static str> {
@@ -908,6 +928,7 @@ where
     F: Fn(Event) + 'static,
     D: FnOnce(Completion) + 'static,
 {
+    let dry_run = asks_for_dry_run(&argv);
     let mut full: Vec<&OsStr> = Vec::with_capacity(argv.len() + 1);
     full.push(program);
     full.extend(argv.iter().map(OsString::as_os_str));
@@ -985,7 +1006,7 @@ where
             } else if proc.has_signaled() {
                 Completion {
                     severity: Severity::Error,
-                    message: stopped_from_outside(Some(proc.term_sig())),
+                    message: stopped_from_outside(Some(proc.term_sig()), dry_run),
                     code: None,
                 }
             } else {
@@ -993,7 +1014,7 @@ where
                 if code == RSYNC_INTERRUPTED {
                     Completion {
                         severity: Severity::Error,
-                        message: stopped_from_outside(None),
+                        message: stopped_from_outside(None, dry_run),
                         code: Some(code),
                     }
                 } else {
@@ -3856,6 +3877,12 @@ mod unasked_stop_tests {
     use std::rc::Rc;
 
     fn outcome(script: &str) -> Completion {
+        outcome_with(script, &[])
+    }
+
+    /// `extra` becomes the script's `$1…`, which `sh` ignores but the argv
+    /// the runner is started with carries.
+    fn outcome_with(script: &str, extra: &[&str]) -> Completion {
         let completion: Rc<RefCell<Option<Completion>>> = Rc::new(RefCell::new(None));
         let ctx = glib::MainContext::new();
         ctx.with_thread_default(|| {
@@ -3864,7 +3891,14 @@ mod unasked_stop_tests {
             let comp = completion.clone();
             let _runner = spawn_program(
                 OsStr::new("sh"),
-                vec![OsString::from("-c"), OsString::from(script)],
+                [
+                    OsString::from("-c"),
+                    OsString::from(script),
+                    OsString::from("sh"),
+                ]
+                .into_iter()
+                .chain(extra.iter().map(OsString::from))
+                .collect(),
                 |_ev| {},
                 move |c: Completion| {
                     *comp.borrow_mut() = Some(c);
@@ -3901,6 +3935,53 @@ mod unasked_stop_tests {
         let c = outcome("kill -TERM $$");
         assert_eq!(c.severity, Severity::Error, "{c:?}");
         assert!(c.message.contains("SIGTERM"), "{}", c.message);
+    }
+
+    /// A dry run writes nothing, so it must not say the destination may be
+    /// incomplete; a transfer still must.
+    #[test]
+    fn the_apps_own_preview_is_a_dry_run_and_its_sync_is_not() {
+        let job = Job {
+            sources: vec![Source {
+                path: PathBuf::from("/data/src"),
+                is_dir: true,
+            }],
+            dest: PathBuf::from("/data/dst"),
+            delete: true,
+            ..Default::default()
+        };
+        assert!(asks_for_dry_run(&job.build_argv(Mode::Preview)));
+        assert!(!asks_for_dry_run(&job.build_argv(Mode::Sync)));
+    }
+
+    #[test]
+    fn a_dash_n_after_a_double_dash_is_not_a_dry_run() {
+        let c = outcome_with("kill -KILL $$", &["--", "-n"]);
+        assert!(
+            c.message.contains("destination may be incomplete"),
+            "{}",
+            c.message
+        );
+    }
+
+    #[test]
+    fn an_outside_kill_of_a_dry_run_does_not_blame_the_destination() {
+        for extra in [["-n"], ["--dry-run"]] {
+            for script in ["kill -KILL $$", "exit 20"] {
+                let c = outcome_with(script, &extra);
+                assert_eq!(c.severity, Severity::Error, "{c:?}");
+                assert!(!c.message.contains("destination"), "{}", c.message);
+                assert!(c.message.contains("Nothing was changed"), "{}", c.message);
+            }
+        }
+        for script in ["kill -KILL $$", "exit 20"] {
+            let c = outcome_with(script, &["-a"]);
+            assert!(
+                c.message.contains("destination may be incomplete"),
+                "{}",
+                c.message
+            );
+        }
     }
 
     /// rsync's own answer to SIGTERM, SIGINT or SIGHUP; when Foresight did not

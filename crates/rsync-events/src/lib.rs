@@ -406,12 +406,19 @@ pub enum Event {
 
 static ITEMIZE_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
-        r"^(?P<flags>[<>ch.*][fdLDS+?][.+cstpoguaxbn?+ ]{9}) (?P<path>.*?)(?: -> (?P<target>.*))?$",
+        r"^(?P<flags>[<>ch.*][fdLDS+?][.+cstTpoguaxbn?+ ]{9}) (?P<path>.*?)(?: -> (?P<target>.*))?$",
     )
     .unwrap()
 });
 
-static DELETING_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\*deleting\s+(?P<path>.*)$").unwrap());
+// `T` sits in the time column when rsync sets the modification time to the
+// transfer time (an updated file under --no-times); it is a change like `t`.
+//
+// `*deleting` is padded to the 11-column flag field and followed by the one
+// space every itemized line has: always three spaces, then the name exactly as
+// rsync wrote it. Matching `\s+` instead ate a name's own leading spaces, so
+// the deletion confirmation listed a file that does not exist.
+static DELETING_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\*deleting   (?P<path>.+)$").unwrap());
 
 static PROGRESS_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(

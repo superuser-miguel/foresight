@@ -203,10 +203,13 @@ Event = Union[ItemizedChange, Progress, Stats, Message, FilterMatch]
 # --------------------------------------------------------------------------
 
 _ITEMIZE_RE = re.compile(
-    r"^(?P<flags>[<>ch.*][fdLDS+?][.+cstpoguaxbn?+ ]{9})"
+    r"^(?P<flags>[<>ch.*][fdLDS+?][.+cstTpoguaxbn?+ ]{9})"
     r" (?P<path>.*?)(?: -> (?P<target>.*))?$"
 )
-_DELETING_RE = re.compile(r"^\*deleting\s+(?P<path>.*)$")
+# `T` in the time column: mtime set to the transfer time (--no-times).
+# `*deleting` + padding to 11 columns + the separating space = three spaces,
+# then the name as rsync wrote it, leading spaces included.
+_DELETING_RE = re.compile(r"^\*deleting   (?P<path>.+)$")
 
 _PROGRESS_RE = re.compile(
     r"^\s*(?P<bytes>[\d,]+)B?\s+(?P<pct>\d+)%\s+"

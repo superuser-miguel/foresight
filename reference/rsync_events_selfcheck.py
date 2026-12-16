@@ -79,6 +79,20 @@ def assert_cut_anywhere(name: str, data: bytes) -> None:
         assert got == expected, f"{name}: {size}-byte chunks: {got}"
 
 
+def check_itemize_shapes_from_rsync_3_5_2() -> None:
+    # The cases of crates/rsync-events/tests/itemize_shapes_test.rs, captured
+    # from the pinned rsync. Change both or neither.
+    from rsync_events import parse_itemize_line
+    c = parse_itemize_line(">f..T...... f.txt")
+    assert c is not None and c.raw_flags == ">f..T......" and c.path == "f.txt", c
+    for line, name in [("*deleting   plain.txt", "plain.txt"),
+                       ("*deleting   olddir/", "olddir/"),
+                       ("*deleting    one.txt", " one.txt"),
+                       ("*deleting     two.txt", "  two.txt")]:
+        c = parse_itemize_line(line)
+        assert c is not None and c.deleted and c.path == name, (line, c)
+
+
 def check_the_mixed_input_parses_to_these_events() -> None:
     assert whole(MIXED.encode()) == [
         ItemizedChange(NEW, "año/ñandú.txt"),

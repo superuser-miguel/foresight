@@ -4815,7 +4815,7 @@ impl ForesightWindow {
                 ran && !self.is_running()
                     && banner.is_revealed()
                     && banner.title()
-                        == "Completed, but some files could not be transferred. \
+                        == "Finished with errors: some files could not be transferred. \
                             3 problems reported.",
                 banner_state(self),
             );
@@ -4934,7 +4934,7 @@ impl ForesightWindow {
             check(
                 "…and says what the exit code means instead",
                 banner.title()
-                    == "Completed, but some source files vanished mid-sync. No specific \
+                    == "Finished with errors: some source files vanished mid-sync. No specific \
                         errors were collected; rsync's output is in the activity log \
                         (exit code 24).",
                 banner_state(self),
@@ -5495,11 +5495,11 @@ mod tests {
         let message = classify_exit(23).1;
         assert_eq!(
             partial_banner_text(&message, Some(23), 1),
-            "Completed, but some files could not be transferred. 1 problem reported."
+            "Finished with errors: some files could not be transferred. 1 problem reported."
         );
         assert_eq!(
             partial_banner_text(&message, Some(23), 3),
-            "Completed, but some files could not be transferred. 3 problems reported."
+            "Finished with errors: some files could not be transferred. 3 problems reported."
         );
     }
 
@@ -5508,7 +5508,7 @@ mod tests {
         let message = classify_exit(24).1;
         assert_eq!(
             partial_banner_text(&message, Some(24), 0),
-            "Completed, but some source files vanished mid-sync. No specific errors were \
+            "Finished with errors: some source files vanished mid-sync. No specific errors were \
              collected; rsync's output is in the activity log (exit code 24)."
         );
         assert!(partial_banner_text(&message, None, 0).ends_with("the activity log."));

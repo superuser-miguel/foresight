@@ -842,7 +842,8 @@ impl StreamParser {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
     Success,
-    /// Exit 23/24/25 — completed with warnings. Normal life for big syncs:
+    /// Exit 23/24/25 — finished with errors: part of the run did not happen.
+    /// Normal life for big syncs:
     /// show a warning banner with the collected error Messages attached,
     /// never a failure wall.
     Partial,
@@ -876,11 +877,11 @@ pub fn classify_exit(code: i32) -> (Severity, String) {
         20 => (Cancelled, "Sync was interrupted."),
         23 => (
             Partial,
-            "Completed, but some files could not be transferred.",
+            "Finished with errors: some files could not be transferred.",
         ),
         24 => (
             Partial,
-            "Completed, but some source files vanished mid-sync.",
+            "Finished with errors: some source files vanished mid-sync.",
         ),
         25 => (Partial, "Stopped early: --max-delete limit reached."),
         30 => (Error, "Timeout waiting for data."),
@@ -931,6 +932,18 @@ mod classify_exit_tests {
                 !message.contains("exited with code"),
                 "exit {code} fell through to the fallback: {message}"
             );
+        }
+    }
+
+    /// A partial run did not necessarily reach the end (a drive may have
+    /// died under it), so its sentence must never claim it completed.
+    #[test]
+    fn a_partial_run_never_says_completed() {
+        for code in -1..=300 {
+            let (severity, message) = classify_exit(code);
+            if severity == Severity::Partial {
+                assert!(!message.contains("Completed"), "exit {code}: {message}");
+            }
         }
     }
 

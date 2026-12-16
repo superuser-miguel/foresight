@@ -229,15 +229,30 @@ fn local_paths(job: &Job) -> Box<dyn Iterator<Item = &Path> + '_> {
     }
 }
 
+/// Whether options typed into the extra arguments make rsync follow source
+/// links (-L/--copy-links, -k/--copy-dirlinks, --copy-unsafe-links), counting
+/// only options before a `--`. A short-option cluster is matched by letter, so
+/// one that merely carries an `L` or `k` in a value may count too: that only
+/// restores the stricter judgement by the link's target, the safe direction.
+fn follows_links(extra_args: &[String]) -> bool {
+    extra_args.iter().take_while(|a| *a != "--").any(|a| {
+        matches!(
+            a.as_str(),
+            "--copy-links" | "--copy-dirlinks" | "--copy-unsafe-links"
+        ) || (a.starts_with('-') && !a.starts_with("--") && a[1..].contains(['L', 'k']))
+    })
+}
+
 /// The overlap in this job, given what the portal said about its handles.
 pub fn check(job: &Job, hosts: &HashMap<String, PathBuf>) -> Option<Overlap> {
     if job.remote.is_some() {
         return None;
     }
-    // rsync follows a source link only for "the contents of" a lone folder
-    // (`Job::source_args` gives it a trailing `/`); every other operand is
-    // copied as itself, a link as the link.
-    let follows = job.sync_contents && job.is_single_dir();
+    // rsync follows a source link for "the contents of" a lone folder
+    // (`Job::source_args` gives it a trailing `/`), and whenever the extra
+    // arguments ask it to follow links; otherwise an operand is copied as
+    // itself, a link as the link.
+    let follows = follows_links(&job.extra_args) || (job.sync_contents && job.is_single_dir());
     let sources: Vec<PathBuf> = job
         .sources
         .iter()
@@ -495,6 +510,40 @@ mod tests {
             is_dir: true,
         });
         assert_eq!(check(&two, &HashMap::new()), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn extra_arguments_that_follow_links_judge_the_link_by_its_target() {
+        // rsync -L, -k and --copy-unsafe-links walk a source link's target
+        // even without "Sync folder contents" (measured with rsync 3.5.2), so
+        // the overlap round 1 refused must still be refused.
+        let dir = linked_tree("extra");
+        for opts in [
+            vec!["-L"],
+            vec!["--copy-links"],
+            vec!["-k"],
+            vec!["--copy-dirlinks"],
+            vec!["--copy-unsafe-links"],
+            vec!["-aL"],
+        ] {
+            let mut j = job(
+                &[dir.join("links/photos-link").to_str().unwrap()],
+                dir.join("data/photos/backup").to_str().unwrap(),
+            );
+            j.extra_args = opts.iter().map(|s| s.to_string()).collect();
+            assert!(
+                check(&j, &HashMap::new()).is_some(),
+                "{opts:?} was let through"
+            );
+        }
+        // After a `--` those are file names, not options.
+        let mut j = job(
+            &[dir.join("links/photos-link").to_str().unwrap()],
+            dir.join("data/photos/backup").to_str().unwrap(),
+        );
+        j.extra_args = vec!["--".into(), "-L".into()];
+        assert_eq!(check(&j, &HashMap::new()), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

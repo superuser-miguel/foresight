@@ -91,6 +91,8 @@ def check_itemize_shapes_from_rsync_3_5_2() -> None:
                        ("*deleting     two.txt", "  two.txt")]:
         c = parse_itemize_line(line)
         assert c is not None and c.deleted and c.path == name, (line, c)
+    c = parse_itemize_line("*deleting  odd.txt")
+    assert c is not None and c.deleted and c.path == "odd.txt", c
 
 
 def check_the_mixed_input_parses_to_these_events() -> None:

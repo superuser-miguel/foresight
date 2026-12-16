@@ -40,3 +40,13 @@ fn a_deleted_name_keeps_its_leading_spaces() {
         assert_eq!(c.path, name, "{line:?}");
     }
 }
+
+/// A deletion printed with other spacing (an `--out-format=%i%n` typed into the
+/// extra arguments gives two spaces and no separator) is still a deletion, so
+/// a mirror never runs with nothing to confirm because a line went unread.
+#[test]
+fn a_deletion_with_other_spacing_still_counts() {
+    let c = parse_itemize_line("*deleting  odd.txt").expect("a deletion");
+    assert!(c.deleted);
+    assert_eq!(c.path, "odd.txt");
+}

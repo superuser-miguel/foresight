@@ -209,7 +209,8 @@ _ITEMIZE_RE = re.compile(
 # `T` in the time column: mtime set to the transfer time (--no-times).
 # `*deleting` + padding to 11 columns + the separating space = three spaces,
 # then the name as rsync wrote it, leading spaces included.
-_DELETING_RE = re.compile(r"^\*deleting   (?P<path>.+)$")
+# Any other spacing still counts as a deletion (fail closed).
+_DELETING_RE = re.compile(r"^\*deleting(?:   (?P<path>.+)|\s+(?P<loose>.+))$")
 
 _PROGRESS_RE = re.compile(
     r"^\s*(?P<bytes>[\d,]+)B?\s+(?P<pct>\d+)%\s+"
@@ -279,7 +280,7 @@ def parse_itemize_line(line: str) -> Optional[ItemizedChange]:
     m = _DELETING_RE.match(line)
     if m:
         return ItemizedChange(raw_flags="*deleting", deleted=True,
-                              path=m.group("path"))
+                              path=m.group("path") or m.group("loose"))
     m = _ITEMIZE_RE.match(line)
     if m:
         return ItemizedChange(raw_flags=m.group("flags"),

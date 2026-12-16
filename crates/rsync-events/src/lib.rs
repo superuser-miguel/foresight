@@ -418,7 +418,12 @@ static ITEMIZE_RE: Lazy<Regex> = Lazy::new(|| {
 // space every itemized line has: always three spaces, then the name exactly as
 // rsync wrote it. Matching `\s+` instead ate a name's own leading spaces, so
 // the deletion confirmation listed a file that does not exist.
-static DELETING_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\*deleting   (?P<path>.+)$").unwrap());
+//
+// Any other spacing (an --out-format typed into the extra arguments shifts it)
+// is still a deletion: the name may lose leading spaces, but a deletion that
+// is not counted as one would let a mirror run with nothing to confirm.
+static DELETING_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^\*deleting(?:   (?P<path>.+)|\s+(?P<loose>.+))$").unwrap());
 
 static PROGRESS_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
@@ -584,7 +589,10 @@ pub fn parse_itemize_line(line: &str) -> Option<ItemizedChange> {
     if let Some(c) = DELETING_RE.captures(line) {
         return Some(ItemizedChange {
             raw_flags: "*deleting".into(),
-            path: c["path"].to_string(),
+            path: c
+                .name("path")
+                .or_else(|| c.name("loose"))
+                .map_or_else(String::new, |m| m.as_str().to_string()),
             link_target: None,
             deleted: true,
         });

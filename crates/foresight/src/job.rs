@@ -1118,11 +1118,37 @@ pub(crate) mod procs {
     }
 }
 
+/// Leaves a test's private context empty. GLib finalises the context wherever
+/// its last reference goes, and a Rust future still in it panics there; when
+/// that is a GLib worker thread the panic cannot unwind and aborts the whole
+/// test binary. So everything the run left behind is dispatched, and the
+/// workers get a moment to let go, before the test thread drops the context.
+#[cfg(test)]
+fn settle(ctx: &glib::MainContext) {
+    for _ in 0..10 {
+        while ctx.iteration(false) {}
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::cell::RefCell;
     use std::os::unix::ffi::OsStrExt;
+
+    /// Ends the loop after 30 s so a hung child fails its test instead of
+    /// wedging the suite. The timeout is attached to the test's own context:
+    /// the default one is shared by every test thread, and nothing iterates it.
+    fn guard_against_a_hang(ctx: &glib::MainContext, main_loop: &glib::MainLoop) {
+        // The source's closure must be Send; it only ever runs in `ctx`, on this thread.
+        let ml = glib::thread_guard::ThreadGuard::new(main_loop.clone());
+        glib::timeout_source_new_seconds(30, None, glib::Priority::DEFAULT, move || {
+            ml.get_ref().quit();
+            glib::ControlFlow::Break
+        })
+        .attach(Some(ctx));
+    }
 
     fn as_strs(argv: &[OsString]) -> Vec<&str> {
         argv.iter().map(|a| a.to_str().unwrap()).collect()
@@ -1802,9 +1828,10 @@ mod tests {
             };
 
             // Safety valve so a hung child can't wedge the test suite.
-            let ml_timeout = main_loop.clone();
-            glib::timeout_add_seconds_local_once(30, move || ml_timeout.quit());
+            guard_against_a_hang(&ctx, &main_loop);
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -1875,6 +1902,8 @@ mod tests {
             )
             .expect("spawn rsync");
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -1929,6 +1958,8 @@ mod tests {
             )
             .expect("spawn rsync");
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -1995,6 +2026,8 @@ mod tests {
             )
             .expect("spawn rsync");
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -2047,9 +2080,10 @@ mod tests {
             // process is live stops the process.
             let _runner =
                 spawn_program(OsStr::new("env"), full, on_event, on_done).expect("spawn rsync");
-            let ml_timeout = main_loop.clone();
-            glib::timeout_add_seconds_local_once(30, move || ml_timeout.quit());
+            guard_against_a_hang(&ctx, &main_loop);
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -2257,9 +2291,10 @@ mod tests {
                 spawn_program(OsStr::new(program), argv, on_event, on_done)
             }
             .expect("spawn");
-            let ml_timeout = main_loop.clone();
-            glib::timeout_add_seconds_local_once(30, move || ml_timeout.quit());
+            guard_against_a_hang(&ctx, &main_loop);
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -2612,6 +2647,8 @@ mod tests {
                 )
                 .expect("spawn rsync");
                 main_loop.run();
+                drop(_runner);
+                settle(&ctx);
             })
             .expect("run with thread-default context");
             let completion = completion.borrow().clone().expect("on_done fired");
@@ -2799,6 +2836,7 @@ mod tests {
             let runner = spawn_rsync(argv, on_event, on_done).expect("spawn rsync");
             *runner_slot.borrow_mut() = Some(runner);
             main_loop.run();
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -2914,6 +2952,7 @@ mod tests {
                 }
             ));
             main_loop.run();
+            settle(&ctx);
 
             // Whatever went wrong above, do not leave the process behind.
             if tree.borrow().is_empty() {
@@ -3046,6 +3085,7 @@ mod tests {
 
                 // And now really stop it, which is also the cleanup.
                 runner.stop_and_wait_within(Duration::from_millis(100), Duration::from_secs(5));
+                settle(&ctx);
                 (alive, tree)
             })
             .expect("run with thread-default context");
@@ -3193,6 +3233,7 @@ mod tests {
                 spawn_rsync(job.build_argv(Mode::Sync), |_| {}, on_done).expect("spawn rsync");
             *slot.borrow_mut() = Some(runner);
             main_loop.run();
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -3245,6 +3286,7 @@ mod tests {
                 }
                 let tree = procs::tree(pid);
                 runner.stop_and_wait();
+                settle(&ctx);
                 (tree, done.get(), procs::alive(pid))
             })
             .expect("run with thread-default context");
@@ -3418,9 +3460,10 @@ mod tests {
                 // its process is live stops the process.
                 let _runner = spawn_rsync(job.build_argv(Mode::Preview), on_event, on_done)
                     .expect("spawn rsync");
-                let ml_timeout = main_loop.clone();
-                glib::timeout_add_seconds_local_once(30, move || ml_timeout.quit());
+                guard_against_a_hang(&ctx, &main_loop);
                 main_loop.run();
+                drop(_runner);
+                settle(&ctx);
             })
             .expect("run with thread-default context");
             Rc::try_unwrap(seen)
@@ -3572,9 +3615,10 @@ mod tests {
             // process is live stops the process.
             let _runner =
                 spawn_rsync(job.build_argv(Mode::Sync), on_event, on_done).expect("spawn rsync");
-            let ml_timeout = main_loop.clone();
-            glib::timeout_add_seconds_local_once(30, move || ml_timeout.quit());
+            guard_against_a_hang(&ctx, &main_loop);
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("run with thread-default context");
 
@@ -3829,6 +3873,8 @@ mod unasked_stop_tests {
             )
             .expect("spawn sh");
             main_loop.run();
+            drop(_runner);
+            settle(&ctx);
         })
         .expect("thread-default context");
         let c = completion.borrow().clone().expect("on_done fired");
@@ -3897,6 +3943,7 @@ mod unasked_stop_tests {
                     runner.stop();
                 });
                 main_loop.run();
+                settle(&ctx);
             })
             .expect("thread-default context");
             let c = completion.borrow().clone().expect("on_done fired");

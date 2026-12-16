@@ -589,6 +589,9 @@ fn asks_for_dry_run(argv: &[OsString]) -> bool {
     // Only options count: after a `--` (one typed into the extra arguments)
     // rsync takes `-n` for a file name and really transfers, so a run with
     // `-- -n` is not a dry run and must not be reported as one.
+    // A value that is literally `-n` (`--exclude -n` typed as two tokens)
+    // would still read as a dry run here; that needs an exclude pattern named
+    // "-n", and only the wording of a failure depends on it.
     argv.iter()
         .take_while(|a| *a != "--")
         .any(|a| a == "-n" || a == "--dry-run")
@@ -3890,6 +3893,21 @@ mod unasked_stop_tests {
 
     /// A dry run writes nothing, so it must not say the destination may be
     /// incomplete; a transfer still must.
+    #[test]
+    fn the_apps_own_preview_is_a_dry_run_and_its_sync_is_not() {
+        let job = Job {
+            sources: vec![Source {
+                path: PathBuf::from("/data/src"),
+                is_dir: true,
+            }],
+            dest: PathBuf::from("/data/dst"),
+            delete: true,
+            ..Default::default()
+        };
+        assert!(asks_for_dry_run(&job.build_argv(Mode::Preview)));
+        assert!(!asks_for_dry_run(&job.build_argv(Mode::Sync)));
+    }
+
     #[test]
     fn a_dash_n_after_a_double_dash_is_not_a_dry_run() {
         let c = outcome_with("kill -KILL $$", &["--", "-n"]);

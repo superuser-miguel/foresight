@@ -3871,7 +3871,10 @@ mod unasked_stop_tests {
     /// signal or answers it with exit 20 as rsync does.
     #[test]
     fn a_stop_foresight_asked_for_stays_a_cancel() {
-        for script in ["sleep 30", "trap 'exit 20' TERM; while :; do sleep 0.1; done"] {
+        for script in [
+            "sleep 30",
+            "trap 'exit 20' TERM; while :; do sleep 0.1; done",
+        ] {
             let completion: Rc<RefCell<Option<Completion>>> = Rc::new(RefCell::new(None));
             let ctx = glib::MainContext::new();
             ctx.with_thread_default(|| {

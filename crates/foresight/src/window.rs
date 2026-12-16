@@ -5412,7 +5412,9 @@ impl ForesightWindow {
                 .unwrap_or(0);
             let _ = std::fs::remove_dir_all(photos.join("backup/photos"));
             self.add_source(&gio::File::for_path(&photos));
-            self.set_dest(&gio::File::for_path(format!("/run/user/{uid}/doc/NOSUCHDOC/backup")));
+            self.set_dest(&gio::File::for_path(format!(
+                "/run/user/{uid}/doc/NOSUCHDOC/backup"
+            )));
             imp.delete_row.set_active(true);
             self.on_start_clicked();
             let pending = !self.is_running() && self.visible_dialog().is_none();
@@ -5422,9 +5424,7 @@ impl ForesightWindow {
             let body = refused_body(self).unwrap_or_default();
             check(
                 "a destination changed while the portal answers is checked too",
-                pending
-                    && !photos.join("backup/photos/a.txt").exists()
-                    && body.contains("inside"),
+                pending && !photos.join("backup/photos/a.txt").exists() && body.contains("inside"),
                 format!(
                     "pending={pending} copied_into_itself={} dialog={body:?}",
                     photos.join("backup/photos/a.txt").exists()

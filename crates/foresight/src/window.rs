@@ -186,6 +186,10 @@ mod imp {
         pub run_errors: RefCell<Vec<String>>,
         /// Deletions itemized by the most recent dry run (for confirmation).
         pub deletions: RefCell<Vec<String>>,
+        /// The job a confirming dry run was run for. The sync that follows it
+        /// is only that job: the form can change while the dry run is going,
+        /// and what the user confirmed is what that run found.
+        pub checked_job: RefCell<Option<Job>>,
         /// What each filter rule matched in the most recent dry run, beside the
         /// rules it ran with. Evidence about *those* rules only: it is shown
         /// while the list still equals that snapshot, and dropped when the
@@ -311,6 +315,9 @@ impl ForesightWindow {
             #[upgrade_or]
             false,
             move |_, value, _, _| {
+                if win.is_running() {
+                    return false;
+                }
                 if let Ok(list) = value.get::<gdk::FileList>() {
                     let mut added = false;
                     for file in list.files() {
@@ -349,6 +356,9 @@ impl ForesightWindow {
             #[upgrade_or]
             false,
             move |_, value, _, _| {
+                if win.is_running() {
+                    return false;
+                }
                 if let Ok(file) = value.get::<gio::File>() {
                     if file.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
                         == gio::FileType::Directory
@@ -1833,6 +1843,9 @@ impl ForesightWindow {
         imp.add_remote_source_button
             .set_sensitive(remote_source_allowed);
         imp.remote_dest_button.set_sensitive(remote_dest_allowed);
+        // The destination row changes the job as the buttons do. Its drop
+        // target and the sources' refuse during a run on their own.
+        imp.dest_row.set_sensitive(!running);
 
         // While a dialog is up the keys are the dialog's. It covers the
         // buttons, so they need no such term; an accelerator is matched by the
@@ -1848,8 +1861,8 @@ impl ForesightWindow {
             ("add-file", local_allowed),
             ("remote-source", remote_source_allowed),
             ("remote-destination", remote_dest_allowed),
-            // The destination row stays clickable during a run. The key is
-            // held to the stricter rule the other endpoint controls follow.
+            // Locked during a run, like the destination row above and the
+            // other endpoint controls: the job must not change under a run.
             ("choose-destination", !running),
             ("add-filter-rule", true),
             ("save-preset", true),
@@ -2041,6 +2054,7 @@ impl ForesightWindow {
         };
         let imp = self.imp();
 
+        *imp.checked_job.borrow_mut() = then_confirm_start.then(|| job.clone());
         self.begin_preview(&job);
         imp.main_stack.set_visible_child_name("preview");
 
@@ -2435,11 +2449,28 @@ impl ForesightWindow {
         }
     }
 
+    /// The sync after a confirming dry run, if the job is still the one that
+    /// dry run checked. Otherwise nothing runs: the confirmation (or the lack
+    /// of deletions to confirm) was about another job, and it may delete from
+    /// somewhere nobody was shown.
+    fn run_checked_sync(&self) {
+        let checked = self.imp().checked_job.borrow_mut().take();
+        if checked.is_some_and(|checked| self.current_job().as_ref() != Some(&checked)) {
+            self.show_banner(
+                "The job changed during the dry run, so nothing was synced. \
+                 Start again to check the new job.",
+                BannerButton::None,
+            );
+            return;
+        }
+        self.run_sync();
+    }
+
     fn confirm_deletions_then_sync(&self) {
         let deletions = self.imp().deletions.borrow().clone();
         if deletions.is_empty() {
             // --delete on, but the dry run found nothing to remove.
-            self.run_sync();
+            self.run_checked_sync();
             return;
         }
 
@@ -2461,7 +2492,7 @@ impl ForesightWindow {
                 self,
                 move |_, response| {
                     if response == "sync" {
-                        win.run_sync();
+                        win.run_checked_sync();
                     }
                 }
             ),
@@ -5075,6 +5106,90 @@ impl ForesightWindow {
                 !base.exists() && !self.is_running() && self.visible_dialog().is_none(),
                 format!("{} still there", base.display()),
             );
+
+            // The sync that follows a confirming dry run is the job that dry
+            // run checked. The destination is changed while the dry run is
+            // still going, as the folder picker's callback would; the
+            // confirmation then lists the first destination's deletions, and
+            // answering it must not delete from the second.
+            let answer = |w: &ForesightWindow, response: &str| {
+                if let Some(dialog) = w.visible_dialog() {
+                    dialog.emit_by_name::<()>("response", &[&response]);
+                    pump(100);
+                }
+            };
+            let fs1 = dir.join("changed-dest");
+            let (src, dst_a, dst_b) = (fs1.join("src"), fs1.join("a"), fs1.join("b"));
+            for d in [&src, &dst_a.join("src"), &dst_b.join("src")] {
+                let _ = std::fs::create_dir_all(d);
+            }
+            let _ = std::fs::write(src.join("keep.txt"), "k");
+            let _ = std::fs::write(dst_a.join("src/stale-a.txt"), "x");
+            let _ = std::fs::write(dst_b.join("src/stale-b.txt"), "x");
+            self.clear_job();
+            self.add_source(&gio::File::for_path(&src));
+            self.set_dest(&gio::File::for_path(&dst_a));
+            imp.delete_row.set_active(true);
+            self.on_start_clicked();
+            let dry_run_live = self.is_running();
+            self.set_dest(&gio::File::for_path(&dst_b));
+            finish(self);
+            let listed = shown(self).map(|(_, body)| body).unwrap_or_default();
+            answer(self, "sync");
+            finish(self);
+            check(
+                "a destination changed during the confirming dry run is not deleted from",
+                dry_run_live
+                    && listed.contains("stale-a.txt")
+                    && dst_b.join("src/stale-b.txt").exists()
+                    && dst_a.join("src/stale-a.txt").exists()
+                    && !self.is_running(),
+                format!(
+                    "live={dry_run_live} listed={listed:?} b-stale={} a-stale={} running={}",
+                    dst_b.join("src/stale-b.txt").exists(),
+                    dst_a.join("src/stale-a.txt").exists(),
+                    self.is_running()
+                ),
+            );
+            dismiss(self);
+            self.clear_job();
+
+            // The same through the empty-deletions path, which goes straight
+            // to the sync with no dialog to answer.
+            let _ = std::fs::remove_file(dst_a.join("src/stale-a.txt"));
+            let _ = std::fs::write(dst_b.join("src/stale-b.txt"), "x");
+            self.add_source(&gio::File::for_path(&src));
+            self.set_dest(&gio::File::for_path(&dst_a));
+            imp.delete_row.set_active(true);
+            self.on_start_clicked();
+            self.set_dest(&gio::File::for_path(&dst_b));
+            finish(self);
+            check(
+                "…and so is one changed when the dry run found nothing to delete",
+                dst_b.join("src/stale-b.txt").exists() && !self.is_running(),
+                format!("b-stale={}", dst_b.join("src/stale-b.txt").exists()),
+            );
+            dismiss(self);
+            self.clear_job();
+
+            // Nothing changed: a Mirror run is still confirmed and carried out.
+            let _ = std::fs::write(dst_a.join("src/stale-a.txt"), "x");
+            self.add_source(&gio::File::for_path(&src));
+            self.set_dest(&gio::File::for_path(&dst_a));
+            imp.delete_row.set_active(true);
+            self.on_start_clicked();
+            finish(self);
+            let listed = shown(self).map(|(_, body)| body).unwrap_or_default();
+            answer(self, "sync");
+            finish(self);
+            check(
+                "a Mirror run whose job did not change during the dry run still syncs",
+                listed.contains("stale-a.txt") && !dst_a.join("src/stale-a.txt").exists(),
+                format!("listed={listed:?}"),
+            );
+            dismiss(self);
+            self.clear_job();
+            let _ = std::fs::remove_dir_all(&fs1);
         }
 
         (pass, fail)

@@ -5402,6 +5402,46 @@ impl ForesightWindow {
             dismiss(self);
             self.clear_job();
 
+            // A source that is a link. Without "Sync folder contents" rsync
+            // copies the link itself, so a destination inside what it points to
+            // is no overlap; with it, rsync walks the target and the job is
+            // refused as before.
+            let links = base.join("links");
+            let _ = std::fs::create_dir_all(&links);
+            let _ = std::os::unix::fs::symlink(&photos, links.join("photos-link"));
+            let landed = photos.join("backup/photos-link");
+            self.clear_job();
+            self.add_source(&gio::File::for_path(links.join("photos-link")));
+            self.set_dest(&gio::File::for_path(photos.join("backup")));
+            imp.delete_row.set_active(false);
+            imp.contents_row.set_active(false);
+            self.on_start_clicked();
+            let started = self.is_running();
+            let refused = self.visible_dialog().is_some();
+            finish(self);
+            check(
+                "a source link copied as a link is not an overlap and lands as a link",
+                started
+                    && !refused
+                    && std::fs::symlink_metadata(&landed).is_ok_and(|m| m.file_type().is_symlink()),
+                format!("started={started} refused={refused}"),
+            );
+            dismiss(self);
+            let _ = std::fs::remove_file(&landed);
+            self.clear_job();
+            self.add_source(&gio::File::for_path(links.join("photos-link")));
+            self.set_dest(&gio::File::for_path(photos.join("backup")));
+            imp.contents_row.set_active(true);
+            self.on_start_clicked();
+            let body = refused_body(self);
+            check(
+                "the same link with Sync folder contents on is walked and refused",
+                !self.is_running() && body.as_deref().is_some_and(|b| b.contains("inside")),
+                format!("running={} body={body:?}", self.is_running()),
+            );
+            dismiss(self);
+            self.clear_job();
+
             // The job changes while the portal is being asked. A destination
             // that is a portal handle (an id no portal knows, so the lookup
             // goes the asynchronous way and comes back empty) is replaced,

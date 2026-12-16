@@ -842,7 +842,8 @@ impl StreamParser {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
     Success,
-    /// Exit 23/24/25 — completed with warnings. Normal life for big syncs:
+    /// Exit 23/24/25 — finished with errors: part of the run did not happen.
+    /// Normal life for big syncs:
     /// show a warning banner with the collected error Messages attached,
     /// never a failure wall.
     Partial,

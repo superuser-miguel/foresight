@@ -2044,6 +2044,14 @@ impl ForesightWindow {
                 if win.is_running() {
                     return;
                 }
+                // The form stayed editable while the portal answered. A job
+                // that changed in the meantime is not the one just resolved,
+                // so it is checked again from the start rather than let
+                // through on the old one's answer.
+                if win.current_job().as_ref() != Some(&job) {
+                    win.unless_overlapping(then);
+                    return;
+                }
                 match overlap::check(&job, &hosts) {
                     Some(found) => win.show_overlap(&found),
                     None => then(&win),
@@ -5275,6 +5283,37 @@ impl ForesightWindow {
                 "a destination whose name only starts like the source's still runs",
                 started && !refused && base.join("photos-old/photos/a.txt").exists(),
                 format!("started={started} refused={refused}"),
+            );
+            dismiss(self);
+            self.clear_job();
+
+            // The job changes while the portal is being asked. A destination
+            // that is a portal handle (an id no portal knows, so the lookup
+            // goes the asynchronous way and comes back empty) is replaced,
+            // before the answer, by a folder inside the source: the job that
+            // finally runs must be checked, not the one that was clicked.
+            let uid = std::fs::metadata("/proc/self")
+                .map(|m| std::os::unix::fs::MetadataExt::uid(&m))
+                .unwrap_or(0);
+            let _ = std::fs::remove_dir_all(photos.join("backup/photos"));
+            self.add_source(&gio::File::for_path(&photos));
+            self.set_dest(&gio::File::for_path(format!("/run/user/{uid}/doc/NOSUCHDOC/backup")));
+            imp.delete_row.set_active(true);
+            self.on_start_clicked();
+            let pending = !self.is_running() && self.visible_dialog().is_none();
+            self.set_dest(&gio::File::for_path(photos.join("backup")));
+            pump(500);
+            finish(self);
+            let body = refused_body(self).unwrap_or_default();
+            check(
+                "a destination changed while the portal answers is checked too",
+                pending
+                    && !photos.join("backup/photos/a.txt").exists()
+                    && body.contains("inside"),
+                format!(
+                    "pending={pending} copied_into_itself={} dialog={body:?}",
+                    photos.join("backup/photos/a.txt").exists()
+                ),
             );
             dismiss(self);
             self.clear_job();

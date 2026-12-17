@@ -111,6 +111,6 @@ modules:
       # testing can swap in {type: dir, path: .}.
       - type: git
         url: https://github.com/superuser-miguel/foresight.git
-        tag: v1.0.2
-        commit: 1b66aefbe5d84cfbfa540e0d4b56658e22a029aa
+        tag: v1.0.3
+        commit: 1a4fcf6d09395123358afcac4b857824cf01ad6c
       - cargo-sources.json

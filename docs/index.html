@@ -116,7 +116,7 @@
       <path d="M54 68 L40 80 L54 92"/>
     </g>
   </svg>
-  <span class="badge">v1.0.2 — out now</span>
+  <span class="badge">v1.0.3 — out now</span>
   <h1>Foresight</h1>
   <p class="tagline">See exactly what rsync will change — before a byte moves.</p>
   <p class="lede">
@@ -246,6 +246,7 @@
     <li class="done"><b>A frozen preset format</b> — it churned three times on the way; 1.0 is the promise that it stops. Every reader keeps reading all three encodings, so no saved rule set is lost to an upgrade.</li>
     <li class="done"><b>1.0.1 — rules that match nothing are no longer silent</b> — a leading <code>/</code> in a filter rule means the top of the <em>transfer</em>, not of the disk, so a full path pasted as an exclude matches nothing and rsync says nothing. With Move on, the folder it was meant to keep back moved too. Foresight now flags such a rule before anything runs and offers the fix; a Dry Run shows what every rule matched; and a move whose exclude held nothing back stops and asks. Also: New Job after a remote transfer no longer leaves a dead window, and the bundled rsync is now 3.5.0 (33 security fixes).</li>
     <li class="done"><b>1.0.2 — fixes from the first outside user</b> — rsync no longer keeps running after the window closes or Foresight is killed; a dry run that did not finish confirms nothing; a failed preset save says so, and an unreadable presets file is set aside rather than overwritten; a partial transfer shows what failed; keyboard shortcuts. Names with accents or emoji are no longer garbled, errors rsync prints without its prefix are shown, and progress now works on desktops that write numbers as 1.234,5. An Include rule that narrows nothing is flagged, with a fix. The bundled rsync is now 3.5.2 (a security fix on the sending side), on the GNOME 51 platform.</li>
+    <li class="done"><b>1.0.3 — fixes from real-drive testing</b> — a mirror sync runs only the job its dry run checked, so changing the destination mid-check can no longer delete in a folder nobody confirmed; a destination inside its own source (or the other way round) is refused instead of copied into itself; an rsync that crashes or is killed from outside is an error, not &ldquo;Sync cancelled&rdquo;; a partial run says &ldquo;Finished with errors&rdquo;; and the preview reads a few more of rsync&rsquo;s output shapes.</li>
     <li><b>After 1.0 — durable jobs</b> — a named job that remembers its source <em>and</em> destination across restarts. The gate on everything below it: portal paths are handles rather than locations, so this gets solved through the documents portal, never by asking for your whole home directory.</li>
     <li><b>After 1.0 — scheduling &amp; run history</b> — &ldquo;every night&rdquo;, or &ldquo;when this drive appears&rdquo;, as generated systemd <em>user</em> timers and mount units, with a record of what ran, when, what changed and what failed. No daemon of Foresight&rsquo;s own, and scheduled runs keep the same dry-run-first discipline as interactive ones.</li>
     <li><b>After 1.0 — snapshot backups</b> (<code>--link-dest</code>) — hardlinked incremental trees, the thing that turns copies into backups. Still pure rsync.</li>

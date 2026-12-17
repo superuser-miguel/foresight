@@ -20,13 +20,13 @@ Rust · GTK4 · gtk4-rs · libadwaita · Blueprint · Meson · Flatpak, with rsy
 **3.5.2** bundled and version-pinned. See [`PLAN.md`](PLAN.md) for the phased
 build plan and the guardrails it holds to.
 
-> **Status: 1.0.2 — released and self-hosted.** Multi-source transfers, the grouped
+> **Status: 1.0.3 — released and self-hosted.** Multi-source transfers, the grouped
 > dry-run preview, live progress with a structured streaming log, cancel,
 > `--delete` with confirmation, the advanced flag set with saved presets, an
 > ordered include/exclude filter list, remote sync over SSH, and an in-app
 > capability inventory all
 > work today in a sandboxed Flatpak on the GNOME 51 platform, covered by
-> **177 tests** across the workspace and **165 headless widget checks** — with
+> **206 tests** across the workspace and **178 headless widget checks** — with
 > `rsync-events` staying UI-free. Installed from the project's own **GPG-signed
 > repository** so `flatpak update` works, with a standalone bundle on
 > [GitHub Releases](https://github.com/superuser-miguel/foresight/releases) for
@@ -176,7 +176,7 @@ flatpak install flathub org.gnome.Platform//51
 ```
 
 Release tags are GPG-signed with the same key. Verify with
-`git verify-tag v1.0.2`.
+`git verify-tag v1.0.3`.
 
 ## Layout
 
@@ -381,6 +381,36 @@ up, a newer engine and a newer platform.
 - [x] **GNOME 51** runtime (was 49).
 - [x] `unsafe` is denied crate-wide with one named exception, and `LICENSE`,
       `SECURITY.md` and a bug report form are in the repo.
+
+### Shipped in 1.0.3
+
+Fixes for problems found by testing Foresight against real drives and real
+rsync, each reproduced before it was fixed and checked headlessly after.
+
+- [x] **A mirror sync runs only the job its dry run checked.** The destination
+      could be changed while the confirming dry run ran, and the sync then
+      deleted from a folder no dialog had listed. The destination row and the
+      drop targets are now locked during a run, and a sync whose job no longer
+      matches the checked one does not start.
+- [x] **Overlapping folders are refused.** A destination that is a source, lies
+      inside one or holds one copied the backup into itself, one level deeper
+      on every run. Start and Preview now refuse it before rsync starts.
+      Document-portal handles are resolved to host paths first, and a job
+      changed during that lookup is checked again. A symlinked source is
+      judged by what rsync copies: the link itself, or its target when
+      contents mode or a link-following option makes rsync walk it.
+- [x] **A run ended from outside is a failure, not a cancel.** A crash, the
+      out-of-memory killer or another program's signal used to read
+      "Sync cancelled." Only Foresight's own Cancel and Stop count as a cancel
+      now. A dry run ended that way says nothing was changed, and no sync
+      follows it.
+- [x] **"Finished with errors", never "Completed, but".** Exit 23 and 24
+      describe a partial run, such as a source drive that died mid-transfer.
+- [x] **The parser** reads rsync's `T` time flag (time set to the transfer
+      time), keeps the leading spaces of a deleted name, and still counts a
+      deletion printed with other spacing by a typed `--out-format`.
+- [x] Tests: the process tests no longer collide on the shared main context,
+      which made `cargo test` fail now and then.
 
 ### After 1.0 — from a front-end to a backup app
 

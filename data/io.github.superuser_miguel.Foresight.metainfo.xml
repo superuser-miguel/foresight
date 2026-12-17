@@ -94,6 +94,33 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.3" date="2026-12-16">
+      <description>
+        <p>Fixes for problems found by testing Foresight against real drives
+        and real rsync.</p>
+        <ul>
+          <li>A mirror sync now runs only the job its dry run checked.
+          Changing the destination while that dry run ran could delete files
+          in a folder no confirmation had shown. The destination is now
+          locked during a run, and if the job changed anyway, nothing is
+          synced and Foresight asks you to start again.</li>
+          <li>Start and Preview refuse a job whose destination is a source,
+          lies inside one, or holds one. Such a job copied the backup into
+          itself, one level deeper on every run. A source that is a link is
+          judged by what rsync will actually copy.</li>
+          <li>An rsync that crashes, runs out of memory or is ended by another
+          program is now reported as an error, not as "Sync cancelled". A dry
+          run ended that way says nothing was changed, and no sync follows
+          it.</li>
+          <li>A run that finished with some files not transferred now says
+          "Finished with errors" instead of "Completed, but".</li>
+          <li>The preview now shows files whose time is set to the transfer
+          time, lists names that begin with a space correctly when they are
+          to be deleted, and recognises deletions printed in a custom output
+          format.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-11-06">
       <description>
         <p>Fixes from the first person other than the author to use Foresight,
